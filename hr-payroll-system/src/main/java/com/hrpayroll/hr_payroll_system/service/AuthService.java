@@ -10,6 +10,8 @@ import com.hrpayroll.hr_payroll_system.security.JwtService;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
@@ -39,9 +41,8 @@ public class AuthService {
 
         User user = userRepository.findByUsername(
                 request.getUsername()
-        ).orElseThrow(() ->
-                new RuntimeException("User not found")
-        );
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "User not found"));
 
         String role = user.getRole() == null
                 ? "EMPLOYEE"

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { UserRound, UserPlus, RefreshCw, Search } from "lucide-react";
 import api from "../services/api";
 import "./EmployeeDetails.css";
@@ -12,7 +12,8 @@ const initialForm = {
   emergencyContact: ""
 };
 
-function EmployeeDetails() {
+function EmployeeDetails({ role }) {
+  const isEmployee = role === "EMPLOYEE";
   const [details, setDetails] = useState([]);
   const [formData, setFormData] = useState(initialForm);
   const [loading, setLoading] = useState(true);
@@ -22,24 +23,41 @@ function EmployeeDetails() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const fetchDetails = async () => {
+  const fetchDetails = useCallback(async () => {
     try {
-      setLoading(true);
+      const response = await api.get(
+        isEmployee ? "/employee-details/me" : "/employee-details"
+      );
+      setDetails(isEmployee
+        ? (response.data ? [response.data] : [])
+        : (Array.isArray(response.data) ? response.data : []));
       setError("");
-
-      const response = await api.get("/employee-details");
-      setDetails(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
       console.error("Employee details loading error:", err);
       setError("Unable to load employee details. Check the backend.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEmployee]);
 
   useEffect(() => {
-    fetchDetails();
-  }, []);
+    let active = true;
+    api.get(isEmployee ? "/employee-details/me" : "/employee-details")
+      .then((response) => {
+        if (!active) return;
+        setDetails(isEmployee
+          ? (response.data ? [response.data] : [])
+          : (Array.isArray(response.data) ? response.data : []));
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Employee details loading error:", err);
+        setError("Unable to load employee details. Check the backend.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isEmployee]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -111,21 +129,21 @@ function EmployeeDetails() {
     <div className="employee-details-page">
       <div className="employee-details-header">
         <div>
-          <h1>Employee Details</h1>
-          <p>Manage additional personal information of employees.</p>
+          <h1>{isEmployee ? "My Details" : "Employee Details"}</h1>
+          <p>{isEmployee ? "Review your additional personal information." : "Manage additional personal information of employees."}</p>
         </div>
 
         <div className="employee-details-actions">
           <button
             className="details-refresh-btn"
-            onClick={fetchDetails}
+            onClick={() => { setLoading(true); setError(""); void fetchDetails(); }}
             type="button"
           >
             <RefreshCw size={17} />
             Refresh
           </button>
 
-          <button
+          {!isEmployee && <button
             className="details-add-btn"
             onClick={() => {
               setShowForm(!showForm);
@@ -136,14 +154,14 @@ function EmployeeDetails() {
           >
             <UserPlus size={17} />
             {showForm ? "Close Form" : "Add Details"}
-          </button>
+          </button>}
         </div>
       </div>
 
       {message && <div className="details-success">{message}</div>}
       {error && <div className="details-error">{error}</div>}
 
-      {showForm && (
+      {showForm && !isEmployee && (
         <div className="details-form-card">
           <h2>Add Employee Personal Details</h2>
 
@@ -250,7 +268,7 @@ function EmployeeDetails() {
             <p>Additional employee information</p>
           </div>
 
-          <form className="details-search" onSubmit={handleSearch}>
+          {!isEmployee && <form className="details-search" onSubmit={handleSearch}>
             <input
               type="number"
               min="1"
@@ -261,7 +279,7 @@ function EmployeeDetails() {
             <button type="submit" title="Search">
               <Search size={17} />
             </button>
-          </form>
+          </form>}
         </div>
 
         {loading ? (

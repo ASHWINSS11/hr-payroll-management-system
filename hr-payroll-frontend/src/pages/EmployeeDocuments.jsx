@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   FileText,
   FilePlus,
@@ -17,7 +17,8 @@ const initialForm = {
   filePath: ""
 };
 
-function EmployeeDocuments() {
+function EmployeeDocuments({ role }) {
+  const isEmployee = role === "EMPLOYEE";
   const [documents, setDocuments] = useState([]);
   const [formData, setFormData] = useState(initialForm);
   const [loading, setLoading] = useState(true);
@@ -27,24 +28,37 @@ function EmployeeDocuments() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const fetchDocuments = async () => {
+  const fetchDocuments = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
-      const response = await api.get("/employee-documents");
+      const response = await api.get(
+        isEmployee ? "/employee-documents/me" : "/employee-documents"
+      );
       setDocuments(Array.isArray(response.data) ? response.data : []);
+      setError("");
     } catch (err) {
       console.error("Document loading error:", err);
       setError("Unable to load documents. Check whether the backend is running.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEmployee]);
 
   useEffect(() => {
-    fetchDocuments();
-  }, []);
+    let active = true;
+    api.get(isEmployee ? "/employee-documents/me" : "/employee-documents")
+      .then((response) => {
+        if (!active) return;
+        setDocuments(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Document loading error:", err);
+        setError("Unable to load documents. Check whether the backend is running.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isEmployee]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -121,21 +135,21 @@ function EmployeeDocuments() {
     <div className="employee-documents-page">
       <div className="documents-header">
         <div>
-          <h1>Employee Documents</h1>
-          <p>Maintain employee identity and other document records.</p>
+          <h1>{isEmployee ? "My Documents" : "Employee Documents"}</h1>
+          <p>{isEmployee ? "Review your registered employee documents." : "Maintain employee identity and other document records."}</p>
         </div>
 
         <div className="documents-header-actions">
           <button
             className="documents-refresh-btn"
-            onClick={fetchDocuments}
+            onClick={() => { setLoading(true); setError(""); void fetchDocuments(); }}
             type="button"
           >
             <RefreshCw size={17} />
             Refresh
           </button>
 
-          <button
+          {!isEmployee && <button
             className="documents-add-btn"
             onClick={() => {
               setShowForm(!showForm);
@@ -146,14 +160,14 @@ function EmployeeDocuments() {
           >
             <FilePlus size={17} />
             {showForm ? "Close Form" : "Add Document"}
-          </button>
+          </button>}
         </div>
       </div>
 
       {message && <div className="documents-success">{message}</div>}
       {error && <div className="documents-error">{error}</div>}
 
-      {showForm && (
+      {showForm && !isEmployee && (
         <div className="documents-form-card">
           <h2>Register Employee Document</h2>
 
@@ -264,7 +278,7 @@ function EmployeeDocuments() {
             <p>Registered employee documents</p>
           </div>
 
-          <form className="documents-search" onSubmit={handleSearch}>
+          {!isEmployee && <form className="documents-search" onSubmit={handleSearch}>
             <input
               type="number"
               min="1"
@@ -276,7 +290,7 @@ function EmployeeDocuments() {
             <button type="submit" title="Search">
               <Search size={17} />
             </button>
-          </form>
+          </form>}
         </div>
 
         {loading ? (

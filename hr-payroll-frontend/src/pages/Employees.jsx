@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Users, UserPlus, RefreshCw } from "lucide-react";
 import api from "../services/api";
 import "./Employees.css";
@@ -26,23 +26,34 @@ function Employees() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const fetchEmployees = async () => {
+  const fetchEmployees = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-
       const response = await api.get("/employees");
       setEmployees(Array.isArray(response.data) ? response.data : []);
+      setError("");
     } catch (err) {
       console.error("Employee loading error:", err);
       setError("Unable to load employees. Check whether the backend is running.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchEmployees();
+    let active = true;
+    api.get("/employees")
+      .then((response) => {
+        if (!active) return;
+        setEmployees(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error("Employee loading error:", err);
+        setError("Unable to load employees. Check whether the backend is running.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const handleChange = (e) => {
@@ -96,7 +107,7 @@ function Employees() {
         </div>
 
         <div className="employee-header-actions">
-          <button className="employee-refresh-btn" onClick={fetchEmployees}>
+          <button className="employee-refresh-btn" onClick={() => { setLoading(true); setError(""); void fetchEmployees(); }}>
             <RefreshCw size={17} />
             Refresh
           </button>

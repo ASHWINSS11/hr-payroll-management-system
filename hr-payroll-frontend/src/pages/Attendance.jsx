@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   CalendarCheck,
   Clock,
@@ -16,9 +16,10 @@ import {
 import api from "../services/api";
 import "./Attendance.css";
 
-function Attendance() {
+function Attendance({ role }) {
+  const isEmployee = role === "EMPLOYEE";
   const [records, setRecords] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchId, setSearchId] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,13 +42,13 @@ function Attendance() {
 
   const [form, setForm] = useState(initialForm);
 
-  const loadAttendance = async () => {
-    setLoading(true);
-    setError("");
-
+  const loadAttendance = useCallback(async () => {
     try {
-      const response = await api.get("/attendance");
+      const response = await api.get(
+        isEmployee ? "/attendance/me" : "/attendance"
+      );
       setRecords(Array.isArray(response.data) ? response.data : []);
+      setError("");
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -56,11 +57,23 @@ function Attendance() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEmployee]);
 
   useEffect(() => {
-    loadAttendance();
-  }, []);
+    let active = true;
+    api.get(isEmployee ? "/attendance/me" : "/attendance")
+      .then((response) => {
+        if (!active) return;
+        setRecords(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.response?.data?.message || "Unable to load attendance records. Check backend connection.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isEmployee]);
 
   const handleSearch = async () => {
     const id = searchId.trim();
@@ -184,21 +197,21 @@ function Attendance() {
           <span className="attendance-eyebrow">
             WORKFORCE OPERATIONS
           </span>
-          <h1>Attendance <span>Management.</span></h1>
-          <p>Monitor employee presence and manage daily attendance records.</p>
+          <h1>{isEmployee ? <>My Attendance<span>.</span></> : <>Attendance <span>Management.</span></>}</h1>
+          <p>{isEmployee ? "Review your attendance records." : "Monitor employee presence and manage daily attendance records."}</p>
         </div>
 
         <div className="attendance-header-actions">
           <button
             className="attendance-refresh"
-            onClick={loadAttendance}
+            onClick={() => { setLoading(true); setError(""); void loadAttendance(); }}
             disabled={loading}
           >
             <RefreshCw size={16} />
             Refresh
           </button>
 
-          <button
+          {!isEmployee && <button
             className="attendance-add-button"
             onClick={() => {
               setError("");
@@ -208,7 +221,7 @@ function Attendance() {
           >
             <Plus size={17} />
             Mark Attendance
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -279,7 +292,7 @@ function Attendance() {
             <p>View and search registered attendance entries.</p>
           </div>
 
-          <div className="attendance-search">
+          {!isEmployee && <div className="attendance-search">
             <Search size={17} />
             <input
               type="number"
@@ -291,7 +304,7 @@ function Attendance() {
               }}
             />
             <button onClick={handleSearch}>Search</button>
-          </div>
+          </div>}
         </div>
 
         <div className="attendance-table-wrapper">

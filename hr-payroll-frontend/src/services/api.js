@@ -24,4 +24,18 @@ api.interceptors.request.use(
   }
 );
 
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = error.config?.url || "";
+    if (error.response?.status === 401 && !requestUrl.endsWith("/auth/login")) {
+      ["token", "username", "role", "employeeId"].forEach((key) =>
+        sessionStorage.removeItem(key)
+      );
+      window.dispatchEvent(new Event("hr-session-expired"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

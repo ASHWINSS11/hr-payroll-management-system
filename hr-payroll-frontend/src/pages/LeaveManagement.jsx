@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Check,
@@ -26,7 +26,8 @@ const initialForm = {
   reason: ""
 };
 
-function LeaveManagement() {
+function LeaveManagement({ role }) {
+  const isEmployee = role === "EMPLOYEE";
   const [requests, setRequests] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [approverId, setApproverId] = useState("");
@@ -39,22 +40,35 @@ function LeaveManagement() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadRequests = async () => {
+  const loadRequests = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
-      const response = await api.get("/leave-requests");
+      const response = await api.get(
+        isEmployee ? "/leave-requests/me" : "/leave-requests"
+      );
       setRequests(Array.isArray(response.data) ? response.data : []);
+      setError("");
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load leave requests. Check whether the backend is running.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEmployee]);
 
   useEffect(() => {
-    loadRequests();
-  }, []);
+    let active = true;
+    api.get(isEmployee ? "/leave-requests/me" : "/leave-requests")
+      .then((response) => {
+        if (!active) return;
+        setRequests(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.response?.data?.message || "Unable to load leave requests. Check whether the backend is running.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isEmployee]);
 
   const filteredRequests = useMemo(() => {
     return requests.filter((request) => {
@@ -104,7 +118,7 @@ function LeaveManagement() {
     setError("");
     setSuccess("");
 
-    if (!form.employeeId || !form.startDate || !form.endDate || !form.reason.trim()) {
+    if ((!isEmployee && !form.employeeId) || !form.startDate || !form.endDate || !form.reason.trim()) {
       setError("Please complete all required fields.");
       return;
     }
@@ -117,8 +131,8 @@ function LeaveManagement() {
     try {
       setSubmitting(true);
 
-      await api.post("/leave-requests", {
-        employeeId: Number(form.employeeId),
+      await api.post(isEmployee ? "/leave-requests/me" : "/leave-requests", {
+        ...(!isEmployee ? { employeeId: Number(form.employeeId) } : {}),
         startDate: form.startDate,
         endDate: form.endDate,
         totalDays,
@@ -203,8 +217,9 @@ function LeaveManagement() {
           </div>
           <h1>Leave Management</h1>
           <p>
-            Manage employee leave applications, review requests and track
-            approval decisions from one workspace.
+            {isEmployee
+              ? "Submit leave applications and track their approval status."
+              : "Manage employee leave applications, review requests and track approval decisions from one workspace."}
           </p>
           <div className="leave-hero-meta">
             <span><FileText size={15} /> Leave requests</span>
@@ -226,7 +241,7 @@ function LeaveManagement() {
           <p>Monitor requests and their current approval status.</p>
         </div>
         <div className="leave-heading-actions">
-          <button className="leave-refresh-btn" onClick={loadRequests} type="button">
+          <button className="leave-refresh-btn" onClick={() => { setLoading(true); setError(""); void loadRequests(); }} type="button">
             <RefreshCw size={16} /> Refresh
           </button>
           <button
@@ -288,7 +303,7 @@ function LeaveManagement() {
             <div className="leave-form-heading-icon"><Plane size={20} /></div>
             <div>
               <h3>New leave application</h3>
-              <p>Enter the employee and leave period details.</p>
+              <p>{isEmployee ? "Enter your requested leave period." : "Enter the employee and leave period details."}</p>
             </div>
             <button type="button" className="leave-close-btn" onClick={() => setShowForm(false)}>
               <X size={19} />
@@ -297,7 +312,7 @@ function LeaveManagement() {
 
           <form onSubmit={handleApply}>
             <div className="leave-form-grid">
-              <label>
+              {!isEmployee && <label>
                 Employee ID <span>*</span>
                 <div className="leave-input-wrap">
                   <UserRound size={17} />
@@ -311,7 +326,7 @@ function LeaveManagement() {
                     required
                   />
                 </div>
-              </label>
+              </label>}
               <label>
                 Start date <span>*</span>
                 <input type="date" name="startDate" value={form.startDate} onChange={updateForm} required />
@@ -373,7 +388,7 @@ function LeaveManagement() {
         </div>
 
         <div className="leave-toolbar">
-          <div className="leave-search">
+          {!isEmployee && <div className="leave-search">
             <Search size={17} />
             <input
               type="number"
@@ -382,7 +397,7 @@ function LeaveManagement() {
               value={searchId}
               onChange={(e) => setSearchId(e.target.value)}
             />
-          </div>
+          </div>}
           <div className="leave-filter">
             <Filter size={16} />
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
@@ -392,7 +407,7 @@ function LeaveManagement() {
               <option value="REJECTED">Rejected</option>
             </select>
           </div>
-          <div className="leave-approver-input">
+          {!isEmployee && <div className="leave-approver-input">
             <UserRound size={16} />
             <input
               type="number"
@@ -401,7 +416,7 @@ function LeaveManagement() {
               value={approverId}
               onChange={(e) => setApproverId(e.target.value)}
             />
-          </div>
+          </div>}
         </div>
 
         <div className="leave-table-scroll">
@@ -409,7 +424,7 @@ function LeaveManagement() {
             <thead>
               <tr>
                 <th>REQUEST</th>
-                <th>EMPLOYEE</th>
+                <th>{isEmployee ? "REQUESTER" : "EMPLOYEE"}</th>
                 <th>LEAVE PERIOD</th>
                 <th>DAYS</th>
                 <th>REASON</th>
@@ -442,7 +457,7 @@ function LeaveManagement() {
                       <td>
                         <div className="leave-employee-cell">
                           <div className="leave-avatar">{String(request.employeeId).slice(-2)}</div>
-                          <div><strong>Employee #{request.employeeId}</strong><small>ID: {request.employeeId}</small></div>
+                          <div><strong>{isEmployee ? "My request" : `Employee #${request.employeeId}`}</strong><small>{isEmployee ? `Request #${request.leaveRequestId}` : `ID: ${request.employeeId}`}</small></div>
                         </div>
                       </td>
                       <td>
@@ -453,7 +468,7 @@ function LeaveManagement() {
                       <td><div className="leave-reason-text" title={request.reason}>{request.reason || "—"}</div></td>
                       <td><span className={getStatusClass(status)}><i />{status}</span></td>
                       <td>
-                        {pending ? (
+                        {pending && !isEmployee ? (
                           <div className="leave-row-actions">
                             <button
                               type="button"
@@ -474,6 +489,8 @@ function LeaveManagement() {
                               <X size={16} />
                             </button>
                           </div>
+                        ) : isEmployee ? (
+                          <div className="leave-decision-info">Awaiting or recorded decision</div>
                         ) : (
                           <div className="leave-decision-info">
                             <span>By #{request.approvedBy ?? "—"}</span>

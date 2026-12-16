@@ -11,6 +11,9 @@ import com.hrpayroll.hr_payroll_system.repository.PayrollRecordRepository;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -31,18 +34,20 @@ public class PayslipService {
     private final PayrollRecordRepository payrollRepository;
     private final EmployeeRepository employeeRepository;
 
-    private static final Path PAYSLIP_DIRECTORY =
-            Paths.get(System.getProperty("user.dir"),
-                    "uploads", "payslips");
+    private final Path payslipDirectory;
 
     public PayslipService(
             PayslipRepository payslipRepository,
             PayrollRecordRepository payrollRepository,
-            EmployeeRepository employeeRepository) {
+            EmployeeRepository employeeRepository,
+            @Value("${app.payslip.storage-dir}") String storageDirectory) {
 
         this.payslipRepository = payslipRepository;
         this.payrollRepository = payrollRepository;
         this.employeeRepository = employeeRepository;
+        this.payslipDirectory = Paths.get(storageDirectory)
+                .toAbsolutePath()
+                .normalize();
     }
 
     public List<Payslip> getAllPayslips() {
@@ -51,21 +56,21 @@ public class PayslipService {
 
     public Payslip getPayslipById(Long id) {
         return payslipRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Payslip not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Payslip not found"));
     }
 
     // GENERATE OR REGENERATE PAYSLIP PDF
     public Payslip generatePayslip(Long payrollId) {
 
         PayrollRecord payroll = payrollRepository.findById(payrollId)
-                .orElseThrow(() ->
-                        new RuntimeException("Payroll record not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Payroll record not found"));
 
         Employee employee = employeeRepository.findById(
                 payroll.getEmployeeId()
-        ).orElseThrow(() ->
-                new RuntimeException("Employee not found"));
+        ).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Employee not found"));
 
         // Reuse existing payslip to prevent duplicates.
         Payslip payslip = payslipRepository.findByPayrollId(payrollId)
@@ -83,10 +88,10 @@ public class PayslipService {
                 });
 
         String fileName = payslip.getPayslipNumber() + ".pdf";
-        Path filePath = PAYSLIP_DIRECTORY.resolve(fileName);
+        Path filePath = resolvePayslipPath(fileName);
 
         try {
-            Files.createDirectories(PAYSLIP_DIRECTORY);
+            Files.createDirectories(payslipDirectory);
 
             // Generate a fresh PDF using the HTML template.
             byte[] pdfBytes = createPayslipPdf(
@@ -95,11 +100,9 @@ public class PayslipService {
 
             Files.write(filePath, pdfBytes);
 
-            payslip.setFilePath(
-                    Paths.get("uploads", "payslips", fileName)
-                            .toString()
-                            .replace("\\", "/")
-            );
+            // Store a portable filename key; resolve it beneath the configured
+            // storage directory when serving downloads.
+            payslip.setFilePath(fileName);
 
             return payslipRepository.save(payslip);
 
@@ -126,14 +129,7 @@ public class PayslipService {
         }
 
         try {
-            Path path = Paths.get(payslip.getFilePath());
-
-            if (!path.isAbsolute()) {
-                path = Paths.get(System.getProperty("user.dir"))
-                        .resolve(path);
-            }
-
-            path = path.normalize();
+            Path path = resolvePayslipPath(payslip.getFilePath());
 
             if (!Files.exists(path) || !Files.isRegularFile(path)) {
                 throw new RuntimeException(
@@ -149,6 +145,30 @@ public class PayslipService {
                     exception
             );
         }
+    }
+
+    private Path resolvePayslipPath(String savedPath) {
+        if (savedPath == null || savedPath.isBlank()) {
+            throw new RuntimeException("Payslip PDF path is invalid.");
+        }
+
+        Path storedPath;
+        try {
+            storedPath = Paths.get(savedPath).normalize();
+        } catch (RuntimeException exception) {
+            throw new RuntimeException("Payslip PDF path is invalid.", exception);
+        }
+
+        Path fileName = storedPath.getFileName();
+        if (fileName == null || fileName.toString().isBlank()) {
+            throw new RuntimeException("Payslip PDF path is invalid.");
+        }
+
+        Path resolvedPath = payslipDirectory.resolve(fileName).normalize();
+        if (!resolvedPath.startsWith(payslipDirectory)) {
+            throw new RuntimeException("Payslip PDF path is invalid.");
+        }
+        return resolvedPath;
     }
 
     // CREATE PDF FROM HTML

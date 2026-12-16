@@ -29,16 +29,16 @@ public class EmployeeSalaryService {
         if (salary.getEmployeeId() == null ||
                 salary.getBasicSalary() == null ||
                 salary.getEffectiveFrom() == null) {
-            throw new RuntimeException("Employee ID, salary and effective date are required");
+            throw new IllegalArgumentException("Employee ID, salary and effective date are required");
         }
 
         if (salary.getBasicSalary().signum() <= 0) {
-            throw new RuntimeException("Salary must be greater than zero");
+            throw new IllegalArgumentException("Salary must be greater than zero");
         }
 
         if (salary.getEffectiveTo() != null &&
                 salary.getEffectiveTo().isBefore(salary.getEffectiveFrom())) {
-            throw new RuntimeException("Effective end date cannot be before start date");
+            throw new IllegalArgumentException("Effective end date cannot be before start date");
         }
 
         salary.setPaymentFrequency("MONTHLY");

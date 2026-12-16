@@ -1,68 +1,41 @@
+import { NavLink } from "react-router-dom";
+import { getRoleRoutes } from "../config/roleConfig";
 
-import {
-  LayoutDashboard,
-  Building2,
-  Users,
-  CalendarCheck,
-  CalendarDays,
-  Wallet,
-  FileText,
-  UserCog
-} from "lucide-react";
-
-const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "HR_MANAGER", "PAYROLL_MANAGER", "EMPLOYEE"] },
-  { name: "Organization", icon: Building2, roles: ["ADMIN", "HR_MANAGER"] },
-  { name: "Employees", icon: Users, roles: ["ADMIN", "HR_MANAGER"] },
-  { name: "Employee Details", icon: UserCog, roles: ["ADMIN", "HR_MANAGER"] },
-  { name: "Documents", icon: FileText, roles: ["ADMIN", "HR_MANAGER"] },
-  { name: "Attendance", icon: CalendarCheck, roles: ["ADMIN", "HR_MANAGER", "EMPLOYEE"] },
-  { name: "Leave Management", icon: CalendarDays, roles: ["ADMIN", "HR_MANAGER", "EMPLOYEE"] },
-  { name: "Salary Management", icon: Wallet, roles: ["ADMIN", "PAYROLL_MANAGER"] },
-  { name: "Payroll", icon: Wallet, roles: ["ADMIN", "PAYROLL_MANAGER"] },
-  { name: "Payslips", icon: FileText, roles: ["ADMIN", "PAYROLL_MANAGER", "EMPLOYEE"] }
-];
-
-function Sidebar({ activePage, setActivePage, role }) {
-
-  const filteredItems = menuItems.filter((item) =>
-    item.roles.includes(role)
-  );
-
+function Sidebar({ role, currentPath, isOpen = false, onNavigate }) {
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar${isOpen ? " sidebar-open" : ""}`}>
+      <NavLink className="brand" to="/dashboard" onClick={onNavigate}>
+        <span className="brand-mark">H</span>
+        <span className="brand-copy">
+          <strong>HR<span>PAYROLL</span></strong>
+          <small>MANAGEMENT SYSTEM</small>
+        </span>
+      </NavLink>
 
-      <div className="brand">
-        <h2>HR<span>PAYROLL</span></h2>
-        <p>MANAGEMENT SYSTEM</p>
-      </div>
-
-      <p className="menu-heading">MAIN MENU</p>
-
-      <nav>
-        {filteredItems.map((item) => {
+      <p className="menu-heading">WORKSPACE</p>
+      <nav className="sidebar-nav" aria-label="Main navigation">
+        {getRoleRoutes(role).map((item) => {
           const Icon = item.icon;
-
+          const active = item.path === currentPath;
           return (
-            <button
-              key={item.name}
-              className={`menu-item ${
-                activePage === item.name ? "active" : ""
-              }`}
-              onClick={() => setActivePage(item.name)}
+            <NavLink
+              key={`${item.path}-${item.label}`}
+              to={item.path}
+              onClick={onNavigate}
+              className={`menu-item${active ? " active" : ""}`}
+              aria-current={active ? "page" : undefined}
             >
-              <Icon size={19} />
-              <span>{item.name}</span>
-            </button>
+              <Icon size={18} strokeWidth={1.9} />
+              <span>{item.label}</span>
+            </NavLink>
           );
         })}
       </nav>
 
       <div className="sidebar-footer">
-        <p>HR & Payroll ERP</p>
-        <small>Version 1.0</small>
+        <span className="sidebar-footer-dot" />
+        <div><strong>HR &amp; Payroll</strong><small>Secure workspace</small></div>
       </div>
-
     </aside>
   );
 }

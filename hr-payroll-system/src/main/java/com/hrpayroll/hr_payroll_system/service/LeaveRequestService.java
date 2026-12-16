@@ -4,6 +4,8 @@ package com.hrpayroll.hr_payroll_system.service;
 import com.hrpayroll.hr_payroll_system.entity.LeaveRequest;
 import com.hrpayroll.hr_payroll_system.repository.LeaveRequestRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,11 +34,11 @@ public class LeaveRequestService {
         if (request.getEmployeeId() == null ||
                 request.getStartDate() == null ||
                 request.getEndDate() == null) {
-            throw new RuntimeException("Employee ID and leave dates are required");
+            throw new IllegalArgumentException("Employee ID and leave dates are required");
         }
 
         if (request.getEndDate().isBefore(request.getStartDate())) {
-            throw new RuntimeException("End date cannot be before start date");
+            throw new IllegalArgumentException("End date cannot be before start date");
         }
 
         long days = ChronoUnit.DAYS.between(
@@ -62,14 +64,15 @@ public class LeaveRequestService {
             Long id, Long approverId, String status) {
 
         LeaveRequest request = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Leave request not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Leave request not found"));
 
         if (!"PENDING".equals(request.getApprovalStatus())) {
-            throw new RuntimeException("Leave request has already been processed");
+            throw new IllegalStateException("Leave request has already been processed");
         }
 
         if (approverId == null) {
-            throw new RuntimeException("Approver ID is required");
+            throw new IllegalArgumentException("Approver ID is required");
         }
 
         request.setApprovalStatus(status);

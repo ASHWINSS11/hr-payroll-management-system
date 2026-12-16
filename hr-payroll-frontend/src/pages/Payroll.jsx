@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Banknote, CalendarDays, Search, RefreshCw, Plus,
   X, Wallet, TrendingUp, Receipt, Users, CheckCircle2,
@@ -22,17 +22,10 @@ const money = (value) =>
 
 const currentDate = new Date();
 
-const getLocalDateString = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-};
-
 const getPayrollPeriodStart = (month, year) =>
   `${year}-${String(month).padStart(2, "0")}-01`;
 
-export default function Payroll() {
+export default function Payroll({ role }) {
   const [payrolls, setPayrolls] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [employeeSalaries, setEmployeeSalaries] = useState([]);
@@ -59,16 +52,14 @@ export default function Payroll() {
   });
 
   // LOAD EMPLOYEES, SALARIES AND PAYROLL HISTORY
-  const loadData = async () => {
-    setLoading(true);
-    setError("");
-    setSalaryError("");
-
+  const loadData = useCallback(async () => {
     try {
       const [payrollResponse, employeeResponse, salaryResponse] =
         await Promise.all([
           api.get("/payroll"),
-          api.get("/employees"),
+          api.get(role === "PAYROLL_MANAGER"
+            ? "/employees/payroll-options"
+            : "/employees"),
           api.get("/employee-salaries")
         ]);
 
@@ -89,18 +80,38 @@ export default function Payroll() {
           ? salaryResponse.data
           : []
       );
-    } catch (err) {
+      setError("");
+      setSalaryError("");
+    } catch {
       setError(
         "Unable to load payroll data. Check your backend connection and API endpoints."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [role]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    Promise.all([
+      api.get("/payroll"),
+      api.get(role === "PAYROLL_MANAGER" ? "/employees/payroll-options" : "/employees"),
+      api.get("/employee-salaries"),
+    ])
+      .then(([payrollResponse, employeeResponse, salaryResponse]) => {
+        if (!active) return;
+        setPayrolls(Array.isArray(payrollResponse.data) ? payrollResponse.data : []);
+        setEmployees(Array.isArray(employeeResponse.data) ? employeeResponse.data : []);
+        setEmployeeSalaries(Array.isArray(salaryResponse.data) ? salaryResponse.data : []);
+        setError("");
+        setSalaryError("");
+      })
+      .catch(() => {
+        if (active) setError("Unable to load payroll data. Check your backend connection and API endpoints.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [role]);
 
   // SEARCH AND FILTER PAYROLL RECORDS
   const filteredPayrolls = useMemo(() => {
@@ -334,7 +345,7 @@ export default function Payroll() {
         <div className="payroll-header-actions">
           <button
             className="payroll-refresh"
-            onClick={loadData}
+            onClick={() => { setLoading(true); setError(""); setSalaryError(""); void loadData(); }}
             disabled={loading}
           >
             <RefreshCw size={16} />

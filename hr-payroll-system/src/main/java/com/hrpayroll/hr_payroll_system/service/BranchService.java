@@ -25,7 +25,7 @@ public class BranchService {
     public Branch createBranch(Branch branch) {
 
         if (repository.existsByBranchName(branch.getBranchName())) {
-            throw new RuntimeException("Branch already exists");
+            throw new IllegalStateException("Branch already exists");
         }
 
         return repository.save(branch);

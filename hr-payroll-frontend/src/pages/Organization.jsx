@@ -1,200 +1,201 @@
-
-import { useEffect, useState } from "react";
-import { Plus, RefreshCw, Building2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Building2, Plus, RefreshCw } from "lucide-react";
 import api from "../services/api";
 
-function Organization() {
+const ORGANIZATION_TYPES = {
+  branches: {
+    endpoint: "/branches",
+    title: "Branch Management",
+    description: "Maintain the branches associated with your organization.",
+    id: "branchId",
+    name: "branchName",
+    singular: "Branch",
+    fields: [
+      { name: "branchName", label: "Branch Name", required: true },
+      { name: "address", label: "Address" },
+      { name: "city", label: "City" },
+      { name: "status", label: "Status", type: "status" },
+    ],
+    columns: ["branchName", "city", "address", "status"],
+  },
+  departments: {
+    endpoint: "/departments",
+    title: "Department Management",
+    description: "Create and review the departments already supported by HR services.",
+    id: "departmentId",
+    name: "departmentName",
+    singular: "Department",
+    fields: [
+      { name: "departmentName", label: "Department Name", required: true },
+      { name: "description", label: "Description" },
+      { name: "status", label: "Status", type: "status" },
+    ],
+    columns: ["departmentName", "description", "status"],
+  },
+  designations: {
+    endpoint: "/designations",
+    title: "Designation Management",
+    description: "Create and review the designations already supported by HR services.",
+    id: "designationId",
+    name: "designationName",
+    singular: "Designation",
+    fields: [
+      { name: "designationName", label: "Designation Name", required: true },
+      { name: "description", label: "Description" },
+      { name: "status", label: "Status", type: "status" },
+    ],
+    columns: ["designationName", "description", "status"],
+  },
+};
 
-  const [branches, setBranches] = useState([]);
-  const [loading, setLoading] = useState(false);
+const emptyValues = (fields) => Object.fromEntries(
+  fields.map(({ name, type }) => [name, type === "status" ? true : ""])
+);
+
+function Organization({ section = "branches" }) {
+  const config = ORGANIZATION_TYPES[section] || ORGANIZATION_TYPES.branches;
+  const [records, setRecords] = useState([]);
+  const [formData, setFormData] = useState(() => emptyValues(config.fields));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [formData, setFormData] = useState({
-    branchName: "",
-    address: "",
-    city: "",
-    status: true
-  });
-
-  const fetchBranches = async () => {
+  const fetchRecords = useCallback(async () => {
     try {
-      setLoading(true);
+      const response = await api.get(config.endpoint);
+      setRecords(Array.isArray(response.data) ? response.data : []);
       setError("");
-
-      const response = await api.get("/branches");
-      setBranches(response.data);
-
-    } catch (err) {
-      console.error(err);
-      setError("Unable to load branches. Check backend connection.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || `Unable to load ${config.title.toLowerCase()}.`);
     } finally {
       setLoading(false);
     }
-  };
+  }, [config.endpoint, config.title]);
 
   useEffect(() => {
-    fetchBranches();
-  }, []);
+    let active = true;
+    api.get(config.endpoint)
+      .then((response) => {
+        if (!active) return;
+        setRecords(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((requestError) => {
+        if (!active) return;
+        setError(requestError.response?.data?.message || `Unable to load ${config.title.toLowerCase()}.`);
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [config.endpoint, config.title]);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData({
-      ...formData,
-      [name]: name === "status" ? value === "true" : value
-    });
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((previous) => ({
+      ...previous,
+      [name]: name === "status" ? value === "true" : value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage("");
+    setError("");
+    setSaving(true);
     try {
-      setMessage("");
-      setError("");
-
-      await api.post("/branches", formData);
-
-      setMessage("Branch added successfully!");
-
-      setFormData({
-        branchName: "",
-        address: "",
-        city: "",
-        status: true
-      });
-
-      fetchBranches();
-
-    } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message || "Unable to add branch."
-      );
+      await api.post(config.endpoint, formData);
+      setMessage(`${config.singular} added successfully.`);
+      setFormData(emptyValues(config.fields));
+      await fetchRecords();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || `Unable to add ${config.singular.toLowerCase()}.`);
+    } finally {
+      setSaving(false);
     }
   };
 
+  const labelFor = (field) => config.fields.find((item) => item.name === field)?.label || field;
+
   return (
     <div className="dashboard">
-
       <div className="welcome-section">
-        <h1>Organization Management</h1>
-        <p>Manage your organization's branches.</p>
+        <h1>{config.title}</h1>
+        <p>{config.description}</p>
       </div>
 
-      {message && <div className="success-message">{message}</div>}
-      {error && <div className="error-message">{error}</div>}
+      {message && <div className="success-message" role="status">{message}</div>}
+      {error && <div className="error-message" role="alert">{error}</div>}
 
       <div className="organization-grid">
-
-        <div className="organization-form">
-
-          <h3><Plus size={19} /> Add New Branch</h3>
-
+        <section className="organization-form">
+          <h3><Plus size={19} /> Add New {config.singular}</h3>
           <form onSubmit={handleSubmit}>
-
-            <label>Branch Name</label>
-            <input
-              type="text"
-              name="branchName"
-              value={formData.branchName}
-              onChange={handleChange}
-              placeholder="Enter branch name"
-              required
-            />
-
-            <label>Address</label>
-            <input
-              type="text"
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="Enter address"
-            />
-
-            <label>City</label>
-            <input
-              type="text"
-              name="city"
-              value={formData.city}
-              onChange={handleChange}
-              placeholder="Enter city"
-            />
-
-            <label>Status</label>
-            <select
-              name="status"
-              value={String(formData.status)}
-              onChange={handleChange}
-            >
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </select>
-
-            <button type="submit" className="primary-button">
-              <Plus size={18} /> Add Branch
+            {config.fields.map((field) => (
+              <div key={field.name}>
+                <label htmlFor={`organization-${field.name}`}>{field.label}{field.required ? " *" : ""}</label>
+                {field.type === "status" ? (
+                  <select
+                    id={`organization-${field.name}`}
+                    name={field.name}
+                    value={String(formData[field.name])}
+                    onChange={handleChange}
+                  >
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                ) : (
+                  <input
+                    id={`organization-${field.name}`}
+                    name={field.name}
+                    value={formData[field.name]}
+                    onChange={handleChange}
+                    placeholder={`Enter ${field.label.toLowerCase()}`}
+                    required={field.required}
+                    maxLength={field.name === "description" || field.name === "address" ? 255 : 100}
+                  />
+                )}
+              </div>
+            ))}
+            <button type="submit" className="primary-button" disabled={saving}>
+              <Plus size={17} /> {saving ? "Saving..." : `Add ${config.singular}`}
             </button>
-
           </form>
+        </section>
 
-        </div>
-
-        <div className="organization-table">
-
+        <section className="organization-table">
           <div className="table-heading">
-            <h3><Building2 size={20} /> Branch List</h3>
-
-            <button onClick={fetchBranches} className="refresh-button">
+            <h3><Building2 size={20} /> {config.title.replace("Management", "List")}</h3>
+            <button onClick={() => { setLoading(true); setError(""); void fetchRecords(); }} className="refresh-button" disabled={loading}>
               <RefreshCw size={16} /> Refresh
             </button>
           </div>
-
-          {loading ? (
-            <p>Loading branches...</p>
-          ) : (
+          {loading ? <p>Loading {config.title.toLowerCase()}...</p> : (
             <div className="table-scroll">
               <table>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th>Branch Name</th>
-                    <th>City</th>
-                    <th>Address</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-
+                <thead><tr><th>ID</th>{config.columns.map((column) => <th key={column}>{labelFor(column)}</th>)}</tr></thead>
                 <tbody>
-                  {branches.length === 0 ? (
-                    <tr>
-                      <td colSpan="5">No branches found.</td>
-                    </tr>
-                  ) : (
-                    branches.map((branch) => (
-                      <tr key={branch.branchId}>
-                        <td>{branch.branchId}</td>
-                        <td>{branch.branchName}</td>
-                        <td>{branch.city || "-"}</td>
-                        <td>{branch.address || "-"}</td>
-                        <td>
-                          <span className={
-                            branch.status ? "status-active" : "status-inactive"
-                          }>
-                            {branch.status ? "Active" : "Inactive"}
-                          </span>
+                  {records.length === 0 ? (
+                    <tr><td colSpan={config.columns.length + 1}>No records found.</td></tr>
+                  ) : records.map((record) => (
+                    <tr key={record[config.id]}>
+                      <td>{record[config.id]}</td>
+                      {config.columns.map((column) => (
+                        <td key={column}>
+                          {column === "status" ? (
+                            <span className={record.status ? "status-active" : "status-inactive"}>
+                              {record.status ? "Active" : "Inactive"}
+                            </span>
+                          ) : (record[column] || "—")}
                         </td>
-                      </tr>
-                    ))
-                  )}
+                      ))}
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           )}
-
-        </div>
-
+        </section>
       </div>
-
     </div>
   );
 }

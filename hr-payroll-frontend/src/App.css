@@ -406,3 +406,136 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Role-based application shell */
+.sidebar {
+  width: 264px;
+  background: #101b2c;
+  padding: 24px 14px 16px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 31px;
+  padding: 7px 9px;
+  color: inherit;
+  text-decoration: none;
+}
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid rgba(164, 203, 247, .2);
+  border-radius: 10px;
+  color: #d8ebff;
+  background: #203a5b;
+  font-size: 17px;
+  font-weight: 800;
+}
+.brand-copy strong { display: block; color: #f4f7fb; font-size: 14px; letter-spacing: .3px; }
+.brand-copy strong span { color: #7cb9ff; }
+.brand-copy small { display: block; margin-top: 5px; color: #8ea1ba; font-size: 8px; letter-spacing: 1.3px; }
+.menu-heading { margin: 0 9px 10px; color: #8192a9; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
+.menu-item {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #aebbd0;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 500;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.menu-item:hover { color: #f7fbff; background: #1a2a40; }
+.menu-item.active { color: #f6faff; border-color: rgba(94, 156, 231, .16); background: #20395a; }
+.menu-item.active svg { color: #83bcff; }
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: auto;
+  padding: 16px 9px 4px;
+  border-top: 1px solid rgba(192, 210, 233, .1);
+  color: #c8d4e2;
+  font-size: 10px;
+}
+.sidebar-footer strong { display: block; font-size: 10px; font-weight: 600; }
+.sidebar-footer small { margin-top: 4px; color: #8192a9; font-size: 9px; }
+.sidebar-footer-dot { width: 7px; height: 7px; border-radius: 50%; background: #43be87; box-shadow: 0 0 0 3px rgba(67, 190, 135, .12); }
+.main-content { min-width: 0; min-height: 100vh; background: #f5f7fa; }
+.navbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  height: 72px;
+  padding: 0 clamp(18px, 3vw, 38px);
+  border-bottom: 1px solid #e6ebf1;
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: blur(10px);
+}
+.navbar-title { gap: 13px; }
+.navbar-title h1 { margin: 3px 0 0; color: #1b2b40; font-size: 16px; font-weight: 650; }
+.navbar-eyebrow { color: #8291a4; font-size: 8px; font-weight: 700; letter-spacing: 1.15px; }
+.navbar-actions { color: #273b54; }
+.profile { gap: 10px; }
+.profile-copy strong { color: #293c54; font-size: 11px; }
+.profile-copy small { color: #8390a0; font-size: 9px; }
+.avatar { width: 34px; height: 34px; color: #205eaa; background: #e8f1fb; font-size: 13px; }
+.logout-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e4e9ef;
+  border-radius: 6px;
+  color: #5b6b7f;
+  background: white;
+  cursor: pointer;
+  font-size: 10px;
+}
+.logout-button:hover { color: #a33f43; border-color: #f0d9da; background: #fff8f8; }
+.nav-menu-button { display: none; border: 0; color: #43556b; background: transparent; cursor: pointer; }
+.page-content { min-width: 0; padding: clamp(18px, 3vw, 34px); }
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 245px; }
+}
+@media (max-width: 700px) {
+  .sidebar {
+    position: fixed;
+    z-index: 31;
+    inset: 0 auto 0 0;
+    width: min(290px, 84vw);
+    min-height: 100dvh;
+    transform: translateX(-105%);
+    transition: transform .2s ease;
+    box-shadow: 12px 0 32px rgba(8, 20, 38, .2);
+  }
+  .sidebar.sidebar-open { transform: translateX(0); }
+  .sidebar-backdrop {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgba(10, 21, 36, .4);
+  }
+  .nav-menu-button { display: grid; place-items: center; padding: 7px; }
+  .navbar { height: 64px; padding: 0 14px; }
+  .navbar-title { gap: 6px; }
+  .profile-copy { display: none; }
+  .logout-button { margin-left: 0; padding: 8px; }
+  .logout-button span { display: none; }
+  .page-content { padding: 17px 13px 24px; }
+}

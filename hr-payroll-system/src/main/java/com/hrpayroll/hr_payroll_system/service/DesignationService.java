@@ -24,7 +24,7 @@ public class DesignationService {
 
         if (repository.existsByDesignationName(
                 designation.getDesignationName())) {
-            throw new RuntimeException("Designation already exists");
+            throw new IllegalStateException("Designation already exists");
         }
 
         return repository.save(designation);

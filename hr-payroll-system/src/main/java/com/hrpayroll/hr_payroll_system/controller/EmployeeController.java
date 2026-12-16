@@ -2,6 +2,7 @@
 package com.hrpayroll.hr_payroll_system.controller;
 
 import com.hrpayroll.hr_payroll_system.entity.Employee;
+import com.hrpayroll.hr_payroll_system.dto.EmployeePayrollOption;
 import com.hrpayroll.hr_payroll_system.service.EmployeeService;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,6 +26,13 @@ public class EmployeeController {
     @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
     public List<Employee> getAllEmployees() {
         return service.getAllEmployees();
+    }
+
+    // ADMIN and PAYROLL_MANAGER can access only fields needed for payroll.
+    @GetMapping("/payroll-options")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PAYROLL_MANAGER')")
+    public List<EmployeePayrollOption> getPayrollOptions() {
+        return service.getPayrollOptions();
     }
 
     // ADMIN and HR_MANAGER can view employee details

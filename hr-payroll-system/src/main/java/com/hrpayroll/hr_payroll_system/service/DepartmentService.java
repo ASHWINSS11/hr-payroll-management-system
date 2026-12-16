@@ -25,7 +25,7 @@ public class DepartmentService {
     public Department createDepartment(Department department) {
 
         if (repository.existsByDepartmentName(department.getDepartmentName())) {
-            throw new RuntimeException("Department already exists");
+            throw new IllegalStateException("Department already exists");
         }
 
         return repository.save(department);

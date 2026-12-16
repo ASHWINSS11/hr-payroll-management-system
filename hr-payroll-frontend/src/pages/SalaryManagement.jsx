@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Wallet,
   IndianRupee,
@@ -40,12 +40,11 @@ function SalaryManagement() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadSalaries = async () => {
+  const loadSalaries = useCallback(async () => {
     try {
-      setLoading(true);
-      setError("");
       const response = await api.get("/employee-salaries");
       setSalaries(Array.isArray(response.data) ? response.data : []);
+      setError("");
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -54,10 +53,22 @@ function SalaryManagement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadSalaries();
+    let active = true;
+    api.get("/employee-salaries")
+      .then((response) => {
+        if (!active) return;
+        setSalaries(Array.isArray(response.data) ? response.data : []);
+        setError("");
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.response?.data?.message || "Unable to load salary records. Check the backend connection.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const filteredSalaries = useMemo(() => {
@@ -220,7 +231,7 @@ function SalaryManagement() {
           <button
             type="button"
             className="salary-refresh-btn"
-            onClick={loadSalaries}
+            onClick={() => { setLoading(true); setError(""); void loadSalaries(); }}
           >
             <RefreshCw size={16} />
             Refresh

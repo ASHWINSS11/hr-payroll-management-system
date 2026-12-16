@@ -8,6 +8,8 @@ import com.hrpayroll.hr_payroll_system.repository.UserRepository;
 import com.hrpayroll.hr_payroll_system.repository.EmployeeRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Set;
@@ -48,15 +50,16 @@ public class UserService {
         String username = request.getUsername().trim();
 
         if (repository.existsByUsername(username)) {
-            throw new RuntimeException("Username already exists");
+            throw new IllegalStateException("Username already exists");
         }
 
         if (!employeeRepository.existsById(request.getEmployeeId())) {
-            throw new RuntimeException("Employee does not exist");
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Employee does not exist");
         }
 
         if (repository.existsByEmployeeId(request.getEmployeeId())) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "User account already exists for this employee"
             );
         }
@@ -70,7 +73,7 @@ public class UserService {
         role = role.trim().toUpperCase();
 
         if (!VALID_ROLES.contains(role)) {
-            throw new RuntimeException("Invalid user role");
+            throw new IllegalArgumentException("Invalid user role");
         }
 
         User user = new User();

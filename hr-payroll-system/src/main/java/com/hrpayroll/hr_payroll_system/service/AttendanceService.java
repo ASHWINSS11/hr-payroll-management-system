@@ -28,19 +28,19 @@ public class AttendanceService {
 
         if (attendance.getEmployeeId() == null ||
                 attendance.getAttendanceDate() == null) {
-            throw new RuntimeException("Employee ID and attendance date are required");
+            throw new IllegalArgumentException("Employee ID and attendance date are required");
         }
 
         if (repository.existsByEmployeeIdAndAttendanceDate(
                 attendance.getEmployeeId(),
                 attendance.getAttendanceDate())) {
-            throw new RuntimeException("Attendance already marked for this date");
+            throw new IllegalStateException("Attendance already marked for this date");
         }
 
         if (attendance.getCheckIn() != null &&
                 attendance.getCheckOut() != null &&
                 attendance.getCheckOut().isBefore(attendance.getCheckIn())) {
-            throw new RuntimeException("Check-out cannot be before check-in");
+            throw new IllegalArgumentException("Check-out cannot be before check-in");
         }
 
         return repository.save(attendance);

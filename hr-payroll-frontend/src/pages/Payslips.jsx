@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Receipt, Search, RefreshCw, Plus, X, Eye,
   Wallet, FileText, CheckCircle2, AlertCircle,
@@ -20,7 +20,8 @@ const months = [
   "July", "August", "September", "October", "November", "December"
 ];
 
-export default function Payslips() {
+export default function Payslips({ role }) {
+  const isEmployee = role === "EMPLOYEE";
   const [payslips, setPayslips] = useState([]);
   const [payrolls, setPayrolls] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -38,17 +39,17 @@ export default function Payslips() {
   const [error, setError] = useState("");
 
   // LOAD DATA
-  const loadData = async () => {
-    setLoading(true);
-    setError("");
-
+  const loadData = useCallback(async () => {
     try {
-      const [slipResponse, payrollResponse, employeeResponse] =
-        await Promise.all([
-          api.get("/payslips"),
-          api.get("/payroll"),
-          api.get("/employees")
-        ]);
+      const [slipResponse, payrollResponse, employeeResponse] = isEmployee
+        ? [await api.get("/payslips/me"), { data: [] }, { data: [] }]
+        : await Promise.all([
+            api.get("/payslips"),
+            api.get("/payroll"),
+            api.get(role === "PAYROLL_MANAGER"
+              ? "/employees/payroll-options"
+              : "/employees")
+          ]);
 
       setPayslips(
         Array.isArray(slipResponse.data) ? slipResponse.data : []
@@ -61,18 +62,39 @@ export default function Payslips() {
       setEmployees(
         Array.isArray(employeeResponse.data) ? employeeResponse.data : []
       );
-    } catch (err) {
+      setError("");
+    } catch {
       setError(
         "Unable to load payslip information. Check your backend connection."
       );
     } finally {
       setLoading(false);
     }
-  };
+  }, [isEmployee, role]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+    const requests = isEmployee
+      ? Promise.all([api.get("/payslips/me"), Promise.resolve({ data: [] }), Promise.resolve({ data: [] })])
+      : Promise.all([
+          api.get("/payslips"),
+          api.get("/payroll"),
+          api.get(role === "PAYROLL_MANAGER" ? "/employees/payroll-options" : "/employees"),
+        ]);
+    requests
+      .then(([slipResponse, payrollResponse, employeeResponse]) => {
+        if (!active) return;
+        setPayslips(Array.isArray(slipResponse.data) ? slipResponse.data : []);
+        setPayrolls(Array.isArray(payrollResponse.data) ? payrollResponse.data : []);
+        setEmployees(Array.isArray(employeeResponse.data) ? employeeResponse.data : []);
+        setError("");
+      })
+      .catch(() => {
+        if (active) setError("Unable to load payslip information. Check your backend connection.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isEmployee, role]);
 
   // FIND PAYROLL
   const getPayroll = (id) =>
@@ -185,6 +207,10 @@ export default function Payslips() {
 
       // If the payslip exists but its PDF is missing,
       // ask the backend to generate it.
+      if (!currentSlip.filePath && isEmployee) {
+        throw new Error("This PDF is not available yet. Please contact your payroll manager.");
+      }
+
       if (!currentSlip.filePath) {
         const generateResponse = await api.post(
           `/payslips/generate/${currentSlip.payrollId}`
@@ -210,7 +236,9 @@ export default function Payslips() {
 
       // Request the actual PDF file from Spring Boot.
       const response = await api.get(
-        `/payslips/${currentSlip.payslipId}/download`,
+        isEmployee
+          ? `/payslips/me/${currentSlip.payslipId}/download`
+          : `/payslips/${currentSlip.payslipId}/download`,
         {
           responseType: "blob"
         }
@@ -231,14 +259,14 @@ export default function Payslips() {
       link.click();
       document.body.removeChild(link);
 
-      window.URL.revokeObjectURL(downloadUrl);
+      window.setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
 
       setMessage(
         `PDF downloaded successfully: ${currentSlip.payslipNumber}`
       );
     } catch (err) {
       setError(
-        "Unable to download the payslip PDF. Check whether the backend PDF file exists and the download API is working."
+        err.message || "Unable to download the payslip PDF. Check whether the backend PDF file exists and the download API is working."
       );
     } finally {
       setDownloadingId(null);
@@ -250,9 +278,13 @@ export default function Payslips() {
     setError("");
 
     try {
-      const response = await api.get(`/payslips/${id}`);
-      setSelected(response.data);
-    } catch (err) {
+      if (isEmployee) {
+        setSelected(payslips.find((slip) => Number(slip.payslipId) === Number(id)) || null);
+      } else {
+        const response = await api.get(`/payslips/${id}`);
+        setSelected(response.data);
+      }
+    } catch {
       setError("Unable to retrieve payslip details.");
     }
   };
@@ -268,24 +300,24 @@ export default function Payslips() {
             PAYROLL DOCUMENT CENTER
           </div>
 
-          <h1>Payslip Management</h1>
+          <h1>{isEmployee ? "My Payslips" : "Payslip Management"}</h1>
 
           <p>
-            Generate, organize, download and review employee payslips.
+            {isEmployee ? "Review and download your available payslips." : "Generate, organize, download and review employee payslips."}
           </p>
         </div>
 
         <div className="payslips-header-actions">
           <button
             className="payslips-refresh"
-            onClick={loadData}
+            onClick={() => { setLoading(true); setError(""); void loadData(); }}
             disabled={loading}
           >
             <RefreshCw size={16} />
             Refresh
           </button>
 
-          <button
+          {!isEmployee && <button
             className="payslips-generate-btn"
             onClick={() => {
               setError("");
@@ -295,7 +327,7 @@ export default function Payslips() {
           >
             <Plus size={17} />
             Generate Payslip
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -336,7 +368,7 @@ export default function Payslips() {
           <small>Generated documents</small>
         </div>
 
-        <div className="payslips-stat-card">
+        {!isEmployee && <div className="payslips-stat-card">
           <div className="payslips-stat-icon">
             <Wallet />
           </div>
@@ -344,9 +376,9 @@ export default function Payslips() {
           <span>Associated Net Payroll</span>
           <h2>{money(totalAmount)}</h2>
           <small>Based on available payroll records</small>
-        </div>
+        </div>}
 
-        <div className="payslips-stat-card">
+        {!isEmployee && <div className="payslips-stat-card">
           <div className="payslips-stat-icon">
             <FileText />
           </div>
@@ -354,7 +386,7 @@ export default function Payslips() {
           <span>Available Payrolls</span>
           <h2>{availablePayrolls.length}</h2>
           <small>Without a payslip record</small>
-        </div>
+        </div>}
 
         <div className="payslips-stat-card">
           <div className="payslips-stat-icon">
@@ -374,7 +406,7 @@ export default function Payslips() {
         <div className="payslips-section-heading">
           <div>
             <h2>Payslip Records</h2>
-            <p>Browse employee payslips and download salary statements.</p>
+            <p>{isEmployee ? "Browse your payslips and download available salary statements." : "Browse employee payslips and download salary statements."}</p>
           </div>
 
           <span className="payslips-count">
@@ -407,17 +439,17 @@ export default function Payslips() {
 
             <h3>No payslip records found</h3>
 
-            <p>
-              Generate a payslip from an existing payroll record.
-            </p>
+            <p>{isEmployee
+              ? "Your payslips will appear here after payroll processing."
+              : "Generate a payslip from an existing payroll record."}</p>
 
-            <button
+            {!isEmployee && <button
               className="payslips-generate-btn"
               onClick={() => setShowGenerate(true)}
             >
               <Plus size={16} />
               Generate Payslip
-            </button>
+            </button>}
           </div>
         ) : (
           <div className="payslips-table-wrap">
@@ -426,7 +458,7 @@ export default function Payslips() {
               <thead>
                 <tr>
                   <th>PAYSLIP</th>
-                  <th>EMPLOYEE</th>
+                  <th>{isEmployee ? "PAYROLL" : "EMPLOYEE"}</th>
                   <th>PAYROLL PERIOD</th>
                   <th>NET SALARY</th>
                   <th>GENERATED DATE</th>
@@ -474,23 +506,25 @@ export default function Payslips() {
 
                           <div>
                             <strong>
-                              {employee
+                              {isEmployee
+                                ? sessionStorage.getItem("username") || "My payslip"
+                                : employee
                                 ? `${employee.firstName} ${employee.lastName || ""}`
                                 : payroll
                                   ? `Employee #${payroll.employeeId}`
                                   : "Employee unavailable"}
                             </strong>
 
-                            <small>
-                              Payroll #{slip.payrollId}
-                            </small>
+                            <small>Payroll #{slip.payrollId}</small>
                           </div>
                         </div>
                       </td>
 
                       {/* PAYROLL PERIOD */}
                       <td>
-                        {payroll ? (
+                        {isEmployee ? (
+                          <>Payslip #{slip.payrollId}</>
+                        ) : payroll ? (
                           <>
                             <strong>
                               {months[Number(payroll.payrollMonth) - 1] ||
@@ -551,7 +585,7 @@ export default function Payslips() {
                           <button
                             className="payslips-generate-btn"
                             onClick={() => downloadPayslip(slip)}
-                            disabled={isDownloading}
+                            disabled={isDownloading || (isEmployee && !slip.filePath)}
                             title="Download payslip PDF"
                           >
                             {isDownloading ? (
@@ -565,9 +599,9 @@ export default function Payslips() {
 
                             {isDownloading
                               ? "Processing..."
-                              : slip.filePath
+                            : slip.filePath
                                 ? "Download"
-                                : "Create PDF"}
+                                : isEmployee ? "PDF Unavailable" : "Create PDF"}
                           </button>
                         </div>
                       </td>
@@ -584,7 +618,7 @@ export default function Payslips() {
       </div>
 
       {/* GENERATE PAYSLIP MODAL */}
-      {showGenerate && (
+      {showGenerate && !isEmployee && (
         <div
           className="payslips-modal-backdrop"
           onClick={() => setShowGenerate(false)}
@@ -805,10 +839,10 @@ export default function Payslips() {
               </strong>
             </div>
 
-            <div className="payslips-detail-row">
+            {!isEmployee && <div className="payslips-detail-row">
               <span>File Path</span>
               <strong>{selected.filePath || "Not generated"}</strong>
-            </div>
+            </div>}
 
             <div className="payslips-detail-row">
               <span>Created At</span>

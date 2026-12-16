@@ -6,6 +6,8 @@ import com.hrpayroll.hr_payroll_system.entity.EmployeeSalary;
 import com.hrpayroll.hr_payroll_system.repository.PayrollRecordRepository;
 import com.hrpayroll.hr_payroll_system.repository.EmployeeSalaryRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -40,14 +42,14 @@ public class PayrollRecordService {
         if (payroll.getEmployeeId() == null ||
                 payroll.getPayrollMonth() == null ||
                 payroll.getPayrollYear() == null) {
-            throw new RuntimeException("Employee ID, month and year are required");
+            throw new IllegalArgumentException("Employee ID, month and year are required");
         }
 
         int month = payroll.getPayrollMonth();
         int year = payroll.getPayrollYear();
 
         if (month < 1 || month > 12) {
-            throw new RuntimeException("Payroll month must be between 1 and 12");
+            throw new IllegalArgumentException("Payroll month must be between 1 and 12");
         }
 
         YearMonth period = YearMonth.of(year, month);
@@ -56,7 +58,7 @@ public class PayrollRecordService {
 
         if (repository.existsByEmployeeIdAndPayrollMonthAndPayrollYear(
                 payroll.getEmployeeId(), month, year)) {
-            throw new RuntimeException("Payroll already generated for this employee and month");
+            throw new IllegalStateException("Payroll already generated for this employee and month");
         }
 
         EmployeeSalary assignedSalary = salaryRepository
@@ -66,8 +68,9 @@ public class PayrollRecordService {
                 .filter(s -> s.getEffectiveTo() == null ||
                         !s.getEffectiveTo().isBefore(monthStart))
                 .max(Comparator.comparing(EmployeeSalary::getEffectiveFrom))
-                .orElseThrow(() ->
-                        new RuntimeException("No applicable salary found for this employee"));
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "No applicable salary found for this employee"));
 
         BigDecimal basic = assignedSalary.getBasicSalary();
 
@@ -82,7 +85,7 @@ public class PayrollRecordService {
 
         if (hra.signum() < 0 || allowances.signum() < 0 ||
                 deductions.signum() < 0) {
-            throw new RuntimeException("HRA, allowances and deductions cannot be negative");
+            throw new IllegalArgumentException("HRA, allowances and deductions cannot be negative");
         }
 
         BigDecimal gross = basic.add(hra).add(allowances)
@@ -92,7 +95,7 @@ public class PayrollRecordService {
                 .setScale(2, RoundingMode.HALF_UP);
 
         if (net.signum() < 0) {
-            throw new RuntimeException("Deductions cannot exceed gross salary");
+            throw new IllegalArgumentException("Deductions cannot exceed gross salary");
         }
 
         payroll.setBasicSalary(basic);

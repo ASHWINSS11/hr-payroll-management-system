@@ -1,50 +1,42 @@
+import { LogOut, Menu } from "lucide-react";
+import { ROLE_LABELS } from "../config/roleConfig";
 
-import {
-  Menu,
-  Bell,
-  Search,
-  LogOut
-} from "lucide-react";
-
-function Navbar({ activePage, username, role, onLogout }) {
+function Navbar({ activePage, username, role, onLogout, onToggleSidebar }) {
   return (
     <header className="navbar">
-
       <div className="navbar-title">
-        <Menu size={22} />
-        <h2>{activePage}</h2>
-      </div>
-
-      <div className="navbar-actions">
-
-        <Search size={20} className="nav-icon" />
-
-        <div className="notification">
-          <Bell size={20} />
+        <button
+          type="button"
+          className="nav-menu-button"
+          onClick={onToggleSidebar}
+          aria-label="Toggle navigation"
+        >
+          <Menu size={21} />
+        </button>
+        <div>
+          <span className="navbar-eyebrow">HR PAYROLL WORKSPACE</span>
+          <h1>{activePage}</h1>
         </div>
-
+      </div>
+      <div className="navbar-actions">
         <div className="profile">
-          <div className="avatar">
-            {username?.charAt(0).toUpperCase() || "U"}
-          </div>
-
-          <div>
+          <div className="avatar">{username?.charAt(0).toUpperCase() || "U"}</div>
+          <div className="profile-copy">
             <strong>{username || "User"}</strong>
-            <small>{role?.replace("_", " ") || "Employee"}</small>
+            <small>{ROLE_LABELS[role] || "Account"}</small>
           </div>
-
           <button
             type="button"
             onClick={onLogout}
-            title="Logout"
+            title="Sign out"
+            aria-label="Sign out"
             className="logout-button"
           >
-            <LogOut size={19} />
+            <LogOut size={18} />
+            <span>Sign out</span>
           </button>
         </div>
-
       </div>
-
     </header>
   );
 }
