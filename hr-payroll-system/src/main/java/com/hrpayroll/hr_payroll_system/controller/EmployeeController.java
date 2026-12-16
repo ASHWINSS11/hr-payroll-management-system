@@ -3,6 +3,8 @@ package com.hrpayroll.hr_payroll_system.controller;
 
 import com.hrpayroll.hr_payroll_system.entity.Employee;
 import com.hrpayroll.hr_payroll_system.service.EmployeeService;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,20 +20,23 @@ public class EmployeeController {
         this.service = service;
     }
 
-    // Get all employees
+    // ADMIN and HR_MANAGER can view all employees
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
     public List<Employee> getAllEmployees() {
         return service.getAllEmployees();
     }
 
-    // Get employee by ID
+    // ADMIN and HR_MANAGER can view employee details
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
     public Employee getEmployeeById(@PathVariable Long id) {
         return service.getEmployeeById(id);
     }
 
-    // Create employee
+    // ADMIN and HR_MANAGER can create employees
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
     public Employee createEmployee(@RequestBody Employee employee) {
         return service.createEmployee(employee);
     }

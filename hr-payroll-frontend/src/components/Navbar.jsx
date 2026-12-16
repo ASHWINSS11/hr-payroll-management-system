@@ -1,7 +1,12 @@
 
-import { Menu, Bell, Search, ChevronDown } from "lucide-react";
+import {
+  Menu,
+  Bell,
+  Search,
+  LogOut
+} from "lucide-react";
 
-function Navbar({ activePage }) {
+function Navbar({ activePage, username, role, onLogout }) {
   return (
     <header className="navbar">
 
@@ -19,12 +24,23 @@ function Navbar({ activePage }) {
         </div>
 
         <div className="profile">
-          <div className="avatar">A</div>
-          <div>
-            <strong>Administrator</strong>
-            <small>HR Admin</small>
+          <div className="avatar">
+            {username?.charAt(0).toUpperCase() || "U"}
           </div>
-          <ChevronDown size={16} />
+
+          <div>
+            <strong>{username || "User"}</strong>
+            <small>{role?.replace("_", " ") || "Employee"}</small>
+          </div>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Logout"
+            className="logout-button"
+          >
+            <LogOut size={19} />
+          </button>
         </div>
 
       </div>

@@ -1,0 +1,401 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+.login-screen {
+  min-height: 100vh;
+  padding: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+  font-family: 'DM Sans', sans-serif;
+  color: white;
+  background:
+    linear-gradient(110deg, rgba(3,13,29,.84), rgba(8,20,39,.55)),
+    url("/hr-office-bg.jpg") center/cover no-repeat,
+    #101d31;
+}
+
+/* GLASS PANELS */
+
+.glass-info,
+.glass-login {
+  position: relative;
+  background: rgba(14, 31, 54, 0.68);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(180, 220, 255, 0.45);
+  box-shadow:
+    0 20px 60px rgba(0,0,0,.35),
+    inset 0 1px 1px rgba(255,255,255,.18);
+  border-radius: 25px;
+  overflow: hidden;
+}
+
+.glass-info {
+  width: 47%;
+  max-width: 590px;
+  min-height: 590px;
+  padding: 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.glass-info::before,
+.glass-login::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(0,190,255,.13),
+    transparent 40%,
+    rgba(130,70,255,.10)
+  );
+}
+
+.brand-logo,
+.info-content,
+.feature-list,
+.info-footer,
+.login-heading,
+.role-switch,
+.glass-login form,
+.security-note,
+.login-bottom {
+  position: relative;
+  z-index: 1;
+}
+
+/* BRAND */
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.brand-icon {
+  color: #16c8ff;
+}
+
+.brand-logo h1 {
+  font-size: 27px;
+  margin: 0;
+  font-weight: 800;
+}
+
+.brand-logo h1 span {
+  color: #36caff;
+}
+
+.brand-logo p {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: #a8bdcf;
+  margin-top: 8px;
+}
+
+/* LEFT CONTENT */
+
+.info-content {
+  margin-top: 45px;
+}
+
+.eyebrow {
+  color: #39cfff;
+  font-size: 10px;
+  letter-spacing: 3px;
+  font-weight: 700;
+}
+
+.info-content h2 {
+  font-size: clamp(34px, 4vw, 49px);
+  line-height: 1.18;
+  margin: 17px 0;
+  letter-spacing: -1.5px;
+}
+
+.info-content h2 span {
+  color: #32cfff;
+}
+
+.info-content p {
+  color: #c4d0dc;
+  font-size: 14px;
+  line-height: 1.8;
+  max-width: 390px;
+}
+
+/* FEATURES */
+
+.feature-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 23px 15px;
+  margin-top: 40px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #e2edf7;
+  font-size: 12px;
+}
+
+.feature-item svg {
+  width: 39px;
+  height: 39px;
+  padding: 9px;
+  color: #42d7ff;
+  background: rgba(36,155,230,.19);
+  border: 1px solid rgba(65,195,255,.25);
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.info-footer {
+  display: flex;
+  justify-content: space-between;
+  color: #9eb1c4;
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  margin-top: 40px;
+}
+
+/* LOGIN PANEL */
+
+.glass-login {
+  width: 43%;
+  max-width: 510px;
+  min-height: 560px;
+  padding: 42px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow:
+    0 20px 65px rgba(0,0,0,.4),
+    0 0 22px rgba(38,155,255,.15),
+    inset 0 1px 1px rgba(255,255,255,.2);
+}
+
+.login-heading {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-brand-icon {
+  color: #36caff;
+  margin-bottom: 12px;
+}
+
+.login-heading h2 {
+  font-size: 25px;
+  margin: 0 0 9px;
+}
+
+.login-heading p {
+  font-size: 13px;
+  color: #c0cfdd;
+}
+
+/* ROLE SELECTOR */
+
+.role-switch {
+  display: flex;
+  padding: 5px;
+  border: 1px solid rgba(205,225,255,.35);
+  border-radius: 40px;
+  margin-bottom: 30px;
+  background: rgba(255,255,255,.04);
+}
+
+.role-switch button {
+  flex: 1;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: none;
+  border-radius: 30px;
+  background: transparent;
+  color: #d5e0ed;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.role-switch button.selected {
+  background: linear-gradient(110deg, #32d6f6, #4969f5);
+  color: #071c35;
+  font-weight: 700;
+  box-shadow: 0 0 18px rgba(45,174,255,.3);
+}
+
+/* INPUTS */
+
+.glass-login form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+
+.input-field {
+  height: 55px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 16px;
+  border: 1px solid rgba(196,220,255,.45);
+  background: rgba(255,255,255,.08);
+  border-radius: 12px;
+  color: #e4f2ff;
+  transition: .2s;
+}
+
+.input-field:focus-within {
+  border-color: #38d0ff;
+  box-shadow: 0 0 13px rgba(48,184,255,.15);
+}
+
+.input-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.input-field input::placeholder {
+  color: #aabbd0;
+}
+
+.eye-toggle {
+  display: flex;
+  color: #d5e4f4;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 3px;
+}
+
+/* BUTTON */
+
+.login-button {
+  height: 57px;
+  margin-top: 7px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  color: white;
+  background: linear-gradient(105deg, #18d9b9, #0878ee, #8339ed);
+  border: 1px solid rgba(255,255,255,.35);
+  border-radius: 35px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: .25s;
+}
+
+.login-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0,180,255,.28);
+}
+
+.login-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.login-error {
+  padding: 11px;
+  color: #ffd3d3;
+  background: rgba(220,38,38,.18);
+  border: 1px solid rgba(255,100,100,.4);
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* FOOTER */
+
+.security-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  color: #c4d4e5;
+  font-size: 11px;
+  margin-top: 30px;
+}
+
+.security-note svg {
+  color: #36d9cb;
+}
+
+.login-bottom {
+  text-align: center;
+  color: #8fa7bd;
+  font-size: 10px;
+  margin-top: 30px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 950px) {
+  .login-screen {
+    padding: 25px;
+    gap: 20px;
+  }
+
+  .glass-info {
+    padding: 28px;
+  }
+
+  .glass-login {
+    padding: 32px 25px;
+  }
+}
+
+@media (max-width: 700px) {
+  .login-screen {
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .glass-info,
+  .glass-login {
+    width: 100%;
+    max-width: 500px;
+  }
+
+  .glass-info {
+    min-height: auto;
+  }
+
+  .info-content {
+    margin-top: 45px;
+  }
+
+  .feature-list {
+    margin-bottom: 30px;
+  }
+
+  .glass-login {
+    min-height: 520px;
+  }
+}

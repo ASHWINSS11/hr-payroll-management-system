@@ -39,6 +39,7 @@ public class AdminSetupController {
     public ResponseEntity<?> setupAdmin(
             @Valid @RequestBody AdminSetupRequest request) {
 
+        // Prevent creating another account after initial setup
         if (userRepository.count() > 0) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of(
@@ -47,6 +48,7 @@ public class AdminSetupController {
                     ));
         }
 
+        // Check whether employee exists
         if (!employeeRepository.existsById(request.getEmployeeId())) {
             return ResponseEntity.badRequest()
                     .body(Map.of(
@@ -57,6 +59,7 @@ public class AdminSetupController {
 
         String username = request.getUsername().trim();
 
+        // Check duplicate username
         if (userRepository.existsByUsername(username)) {
             return ResponseEntity.badRequest()
                     .body(Map.of(
@@ -65,7 +68,9 @@ public class AdminSetupController {
                     ));
         }
 
+        // Create admin account
         User admin = new User();
+
         admin.setEmployeeId(request.getEmployeeId());
         admin.setUsername(username);
         admin.setPasswordHash(

@@ -11,19 +11,24 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "Organization", icon: Building2 },
-  { name: "Employees", icon: Users },
-  { name: "Employee Details", icon: UserCog },
-  { name: "Documents", icon: FileText },
-  { name: "Attendance", icon: CalendarCheck },
-  { name: "Leave Management", icon: CalendarDays },
-  { name: "Salary Management", icon: Wallet },
-  { name: "Payroll", icon: Wallet },
-  { name: "Payslips", icon: FileText }
+  { name: "Dashboard", icon: LayoutDashboard, roles: ["ADMIN", "HR_MANAGER", "PAYROLL_MANAGER", "EMPLOYEE"] },
+  { name: "Organization", icon: Building2, roles: ["ADMIN", "HR_MANAGER"] },
+  { name: "Employees", icon: Users, roles: ["ADMIN", "HR_MANAGER"] },
+  { name: "Employee Details", icon: UserCog, roles: ["ADMIN", "HR_MANAGER"] },
+  { name: "Documents", icon: FileText, roles: ["ADMIN", "HR_MANAGER"] },
+  { name: "Attendance", icon: CalendarCheck, roles: ["ADMIN", "HR_MANAGER", "EMPLOYEE"] },
+  { name: "Leave Management", icon: CalendarDays, roles: ["ADMIN", "HR_MANAGER", "EMPLOYEE"] },
+  { name: "Salary Management", icon: Wallet, roles: ["ADMIN", "PAYROLL_MANAGER"] },
+  { name: "Payroll", icon: Wallet, roles: ["ADMIN", "PAYROLL_MANAGER"] },
+  { name: "Payslips", icon: FileText, roles: ["ADMIN", "PAYROLL_MANAGER", "EMPLOYEE"] }
 ];
 
-function Sidebar({ activePage, setActivePage }) {
+function Sidebar({ activePage, setActivePage, role }) {
+
+  const filteredItems = menuItems.filter((item) =>
+    item.roles.includes(role)
+  );
+
   return (
     <aside className="sidebar">
 
@@ -35,7 +40,7 @@ function Sidebar({ activePage, setActivePage }) {
       <p className="menu-heading">MAIN MENU</p>
 
       <nav>
-        {menuItems.map((item) => {
+        {filteredItems.map((item) => {
           const Icon = item.icon;
 
           return (

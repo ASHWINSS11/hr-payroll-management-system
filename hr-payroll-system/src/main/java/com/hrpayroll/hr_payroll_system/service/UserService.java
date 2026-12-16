@@ -1,65 +1,99 @@
 
 package com.hrpayroll.hr_payroll_system.service;
 
+import com.hrpayroll.hr_payroll_system.dto.UserCreateRequest;
+import com.hrpayroll.hr_payroll_system.dto.UserResponse;
 import com.hrpayroll.hr_payroll_system.entity.User;
 import com.hrpayroll.hr_payroll_system.repository.UserRepository;
+import com.hrpayroll.hr_payroll_system.repository.EmployeeRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserService {
 
     private final UserRepository repository;
+    private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
+
+    private static final Set<String> VALID_ROLES = Set.of(
+            "ADMIN",
+            "HR_MANAGER",
+            "PAYROLL_MANAGER",
+            "EMPLOYEE"
+    );
 
     public UserService(
             UserRepository repository,
+            EmployeeRepository employeeRepository,
             PasswordEncoder passwordEncoder) {
 
         this.repository = repository;
+        this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    public List<User> getAllUsers() {
-        return repository.findAll();
+    public List<UserResponse> getAllUsers() {
+        return repository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    public User createUser(User user) {
+    public UserResponse createUser(UserCreateRequest request) {
 
-        if (user.getUsername() == null ||
-                user.getUsername().isBlank()) {
-            throw new RuntimeException("Username is required");
-        }
+        String username = request.getUsername().trim();
 
-        if (user.getPasswordHash() == null ||
-                user.getPasswordHash().isBlank()) {
-            throw new RuntimeException("Password is required");
-        }
-
-        if (repository.existsByUsername(user.getUsername())) {
+        if (repository.existsByUsername(username)) {
             throw new RuntimeException("Username already exists");
         }
 
-        if (repository.existsByEmployeeId(user.getEmployeeId())) {
+        if (!employeeRepository.existsById(request.getEmployeeId())) {
+            throw new RuntimeException("Employee does not exist");
+        }
+
+        if (repository.existsByEmployeeId(request.getEmployeeId())) {
             throw new RuntimeException(
                     "User account already exists for this employee"
             );
         }
 
+        String role = request.getRole();
+
+        if (role == null || role.isBlank()) {
+            role = "EMPLOYEE";
+        }
+
+        role = role.trim().toUpperCase();
+
+        if (!VALID_ROLES.contains(role)) {
+            throw new RuntimeException("Invalid user role");
+        }
+
+        User user = new User();
+        user.setEmployeeId(request.getEmployeeId());
+        user.setUsername(username);
         user.setPasswordHash(
-                passwordEncoder.encode(user.getPasswordHash())
+                passwordEncoder.encode(request.getPassword())
         );
+        user.setRole(role);
+        user.setActive(true);
 
-        if (user.getRole() == null || user.getRole().isBlank()) {
-            user.setRole("EMPLOYEE");
-        }
+        User savedUser = repository.save(user);
 
-        if (user.getActive() == null) {
-            user.setActive(true);
-        }
+        return toResponse(savedUser);
+    }
 
-        return repository.save(user);
+    private UserResponse toResponse(User user) {
+        return new UserResponse(
+                user.getUserId(),
+                user.getEmployeeId(),
+                user.getUsername(),
+                user.getRole(),
+                user.getActive()
+        );
     }
 }
