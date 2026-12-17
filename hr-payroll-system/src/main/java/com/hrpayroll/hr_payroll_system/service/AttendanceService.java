@@ -6,6 +6,9 @@ import com.hrpayroll.hr_payroll_system.repository.AttendanceRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AttendanceService {
@@ -44,5 +47,14 @@ public class AttendanceService {
         }
 
         return repository.save(attendance);
+    }
+
+    @Transactional
+    public void deleteAttendance(Long id) {
+        if (!repository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Attendance record not found");
+        }
+        repository.deleteById(id);
     }
 }

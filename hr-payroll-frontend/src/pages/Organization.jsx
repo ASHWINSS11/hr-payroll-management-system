@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Building2, Plus, RefreshCw } from "lucide-react";
+import { Building2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import api from "../services/api";
 
 const ORGANIZATION_TYPES = {
@@ -52,7 +52,7 @@ const emptyValues = (fields) => Object.fromEntries(
   fields.map(({ name, type }) => [name, type === "status" ? true : ""])
 );
 
-function Organization({ section = "branches" }) {
+function Organization({ section = "branches", role }) {
   const config = ORGANIZATION_TYPES[section] || ORGANIZATION_TYPES.branches;
   const [records, setRecords] = useState([]);
   const [formData, setFormData] = useState(() => emptyValues(config.fields));
@@ -60,6 +60,7 @@ function Organization({ section = "branches" }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const fetchRecords = useCallback(async () => {
     try {
@@ -115,6 +116,23 @@ function Organization({ section = "branches" }) {
   };
 
   const labelFor = (field) => config.fields.find((item) => item.name === field)?.label || field;
+
+  const handleDelete = async (record) => {
+    const name = record[config.name];
+    if (!window.confirm(`Delete ${config.singular.toLowerCase()} “${name}”? This is allowed only when no employees depend on it.`)) return;
+    setError("");
+    setMessage("");
+    setDeletingId(record[config.id]);
+    try {
+      await api.delete(`${config.endpoint}/${record[config.id]}`);
+      setMessage(`${config.singular} deleted successfully.`);
+      await fetchRecords();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || `Unable to delete this ${config.singular.toLowerCase()}.`);
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <div className="dashboard">
@@ -172,10 +190,10 @@ function Organization({ section = "branches" }) {
           {loading ? <p>Loading {config.title.toLowerCase()}...</p> : (
             <div className="table-scroll">
               <table>
-                <thead><tr><th>ID</th>{config.columns.map((column) => <th key={column}>{labelFor(column)}</th>)}</tr></thead>
+                <thead><tr><th>ID</th>{config.columns.map((column) => <th key={column}>{labelFor(column)}</th>)}{role === "ADMIN" && <th>Actions</th>}</tr></thead>
                 <tbody>
                   {records.length === 0 ? (
-                    <tr><td colSpan={config.columns.length + 1}>No records found.</td></tr>
+                    <tr><td colSpan={config.columns.length + (role === "ADMIN" ? 2 : 1)}>No records found.</td></tr>
                   ) : records.map((record) => (
                     <tr key={record[config.id]}>
                       <td>{record[config.id]}</td>
@@ -188,6 +206,7 @@ function Organization({ section = "branches" }) {
                           ) : (record[column] || "—")}
                         </td>
                       ))}
+                      {role === "ADMIN" && <td><button type="button" className="row-danger-button" disabled={deletingId === record[config.id]} onClick={() => handleDelete(record)}><Trash2 size={14} />{deletingId === record[config.id] ? "Deleting..." : "Delete"}</button></td>}
                     </tr>
                   ))}
                 </tbody>

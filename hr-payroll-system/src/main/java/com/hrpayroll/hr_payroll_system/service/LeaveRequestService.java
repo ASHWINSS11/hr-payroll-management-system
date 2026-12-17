@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LeaveRequestService {
@@ -58,6 +59,24 @@ public class LeaveRequestService {
 
     public LeaveRequest rejectLeave(Long id, Long approverId) {
         return updateStatus(id, approverId, "REJECTED");
+    }
+
+    @Transactional
+    public LeaveRequest cancelOwnPendingRequest(Long id, Long employeeId) {
+        LeaveRequest request = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Leave request not found"));
+        if (!request.getEmployeeId().equals(employeeId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can cancel only your own leave requests");
+        }
+        if (!"PENDING".equalsIgnoreCase(request.getApprovalStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only pending leave requests can be cancelled");
+        }
+        request.setApprovalStatus("CANCELLED");
+        request.setDecisionAt(LocalDateTime.now());
+        return repository.save(request);
     }
 
     private LeaveRequest updateStatus(

@@ -8,6 +8,7 @@ import com.hrpayroll.hr_payroll_system.service.EmployeeDocumentService;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -65,5 +66,12 @@ public class EmployeeDocumentController {
     public EmployeeDocument uploadDocument(
             @RequestBody EmployeeDocument document) {
         return service.uploadDocument(document);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
+    public ResponseEntity<Void> deleteDocument(@PathVariable Long id) {
+        service.deleteDocument(id);
+        return ResponseEntity.noContent().build();
     }
 }

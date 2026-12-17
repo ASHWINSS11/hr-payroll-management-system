@@ -30,7 +30,6 @@ function LeaveManagement({ role }) {
   const isEmployee = role === "EMPLOYEE";
   const [requests, setRequests] = useState([]);
   const [form, setForm] = useState(initialForm);
-  const [approverId, setApproverId] = useState("");
   const [searchId, setSearchId] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [showForm, setShowForm] = useState(false);
@@ -152,11 +151,6 @@ function LeaveManagement({ role }) {
   };
 
   const handleDecision = async (requestId, decision) => {
-    if (!approverId.trim() || Number(approverId) <= 0) {
-      setError("Enter a valid Approver ID before approving or rejecting.");
-      return;
-    }
-
     const actionLabel = decision === "approve" ? "approve" : "reject";
     if (!window.confirm(`Are you sure you want to ${actionLabel} this leave request?`)) {
       return;
@@ -169,14 +163,29 @@ function LeaveManagement({ role }) {
 
       await api.put(
         `/leave-requests/${requestId}/${decision}`,
-        null,
-        { params: { approverId: Number(approverId) } }
+        null
       );
 
       setSuccess(`Leave request ${decision === "approve" ? "approved" : "rejected"} successfully.`);
       await loadRequests();
     } catch (err) {
       setError(err.response?.data?.message || `Unable to ${actionLabel} this request. It may already be processed.`);
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleCancel = async (request) => {
+    if (!window.confirm(`Cancel your pending leave request #${request.leaveRequestId}? This will remain in your request history.`)) return;
+    try {
+      setActionId(request.leaveRequestId);
+      setError("");
+      setSuccess("");
+      await api.put(`/leave-requests/me/${request.leaveRequestId}/cancel`);
+      setSuccess(`Leave request #${request.leaveRequestId} cancelled.`);
+      await loadRequests();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to cancel this leave request.");
     } finally {
       setActionId(null);
     }
@@ -405,18 +414,9 @@ function LeaveManagement({ role }) {
               <option value="PENDING">Pending</option>
               <option value="APPROVED">Approved</option>
               <option value="REJECTED">Rejected</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
-          {!isEmployee && <div className="leave-approver-input">
-            <UserRound size={16} />
-            <input
-              type="number"
-              min="1"
-              placeholder="Approver ID"
-              value={approverId}
-              onChange={(e) => setApproverId(e.target.value)}
-            />
-          </div>}
         </div>
 
         <div className="leave-table-scroll">
@@ -489,6 +489,15 @@ function LeaveManagement({ role }) {
                               <X size={16} />
                             </button>
                           </div>
+                        ) : isEmployee && pending ? (
+                          <button
+                            type="button"
+                            className="leave-cancel-btn"
+                            disabled={actionId === request.leaveRequestId}
+                            onClick={() => handleCancel(request)}
+                          >
+                            {actionId === request.leaveRequestId ? "Cancelling..." : "Cancel request"}
+                          </button>
                         ) : isEmployee ? (
                           <div className="leave-decision-info">Awaiting or recorded decision</div>
                         ) : (

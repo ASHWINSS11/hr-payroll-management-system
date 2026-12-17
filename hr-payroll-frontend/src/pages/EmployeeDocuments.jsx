@@ -5,7 +5,8 @@ import {
   FilePlus,
   RefreshCw,
   Search,
-  FolderOpen
+  FolderOpen,
+  Trash2
 } from "lucide-react";
 import api from "../services/api";
 import "./EmployeeDocuments.css";
@@ -27,6 +28,7 @@ function EmployeeDocuments({ role }) {
   const [searchId, setSearchId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -128,6 +130,23 @@ function EmployeeDocuments({ role }) {
       setError("Unable to find documents for this employee.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDelete = async (document) => {
+    const label = document.documentName || document.documentType || `document #${document.documentId}`;
+    if (!window.confirm(`Delete ${label} for employee #${document.employeeId}? This removes the document record only; this system does not manage the physical file.`)) return;
+    setError("");
+    setMessage("");
+    setDeletingId(document.documentId);
+    try {
+      await api.delete(`/employee-documents/${document.documentId}`);
+      setMessage(`${label} record deleted.`);
+      await fetchDocuments();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to delete this document record.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -306,13 +325,14 @@ function EmployeeDocuments({ role }) {
                   <th>Document Name</th>
                   <th>File Path</th>
                   <th>Uploaded At</th>
+                  {!isEmployee && <th>Actions</th>}
                 </tr>
               </thead>
 
               <tbody>
                 {documents.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="documents-empty">
+                    <td colSpan={isEmployee ? 6 : 7} className="documents-empty">
                       No document records found.
                     </td>
                   </tr>
@@ -331,6 +351,7 @@ function EmployeeDocuments({ role }) {
                           ? new Date(document.uploadedAt).toLocaleString()
                           : "-"}
                       </td>
+                      {!isEmployee && <td><button type="button" className="row-danger-button" disabled={deletingId === document.documentId} onClick={() => handleDelete(document)}><Trash2 size={14} />{deletingId === document.documentId ? "Deleting..." : "Delete"}</button></td>}
                     </tr>
                   ))
                 )}

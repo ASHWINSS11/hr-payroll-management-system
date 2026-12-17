@@ -35,4 +35,10 @@ public class DesignationController {
 
         return service.createDesignation(designation);
     }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteDesignation(@PathVariable Long id) {
+        service.deleteDesignation(id);
+    }
 }

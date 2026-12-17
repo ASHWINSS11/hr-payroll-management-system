@@ -9,4 +9,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     boolean existsByEmployeeCode(String employeeCode);
 
     boolean existsByEmail(String email);
+
+    boolean existsByBranchId(Long branchId);
+
+    boolean existsByDepartmentId(Long departmentId);
+
+    boolean existsByDesignationId(Long designationId);
 }

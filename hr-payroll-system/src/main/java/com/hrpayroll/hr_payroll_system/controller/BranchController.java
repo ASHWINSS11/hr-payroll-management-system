@@ -33,4 +33,10 @@ public class BranchController {
     public Branch createBranch(@RequestBody Branch branch) {
         return service.createBranch(branch);
     }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteBranch(@PathVariable Long id) {
+        service.deleteBranch(id);
+    }
 }

@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { Users, UserPlus, RefreshCw } from "lucide-react";
+import { Users, UserPlus, RefreshCw, UserX } from "lucide-react";
 import api from "../services/api";
 import "./Employees.css";
 
@@ -17,7 +17,7 @@ const initialForm = {
   employmentStatus: "ACTIVE"
 };
 
-function Employees() {
+function Employees({ role }) {
   const [employees, setEmployees] = useState([]);
   const [formData, setFormData] = useState(initialForm);
   const [loading, setLoading] = useState(true);
@@ -25,6 +25,7 @@ function Employees() {
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [deactivatingId, setDeactivatingId] = useState(null);
 
   const fetchEmployees = useCallback(async () => {
     try {
@@ -95,6 +96,23 @@ function Employees() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeactivate = async (employee) => {
+    const employeeName = `${employee.firstName} ${employee.lastName || ""}`.trim();
+    if (!window.confirm(`Deactivate ${employeeName} (${employee.employeeCode})? Their history will be retained and their linked login will be disabled.`)) return;
+    setError("");
+    setMessage("");
+    setDeactivatingId(employee.employeeId);
+    try {
+      await api.patch(`/employees/${employee.employeeId}/deactivate`);
+      setMessage(`${employeeName} was deactivated. Historical records were retained.`);
+      await fetchEmployees();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to deactivate this employee.");
+    } finally {
+      setDeactivatingId(null);
     }
   };
 
@@ -312,13 +330,14 @@ function Employees() {
                   <th>Phone</th>
                   <th>Joining Date</th>
                   <th>Status</th>
+                  {(["ADMIN", "HR_MANAGER"].includes(role)) && <th>Actions</th>}
                 </tr>
               </thead>
 
               <tbody>
                 {employees.length === 0 ? (
                   <tr>
-                    <td colSpan="7" className="employee-empty">
+                    <td colSpan={(["ADMIN", "HR_MANAGER"].includes(role)) ? 8 : 7} className="employee-empty">
                       No employees found. Add your first employee.
                     </td>
                   </tr>
@@ -330,6 +349,13 @@ function Employees() {
                       <td>
                         {employee.firstName} {employee.lastName}
                       </td>
+                      {(["ADMIN", "HR_MANAGER"].includes(role)) && <td>
+                        {String(employee.employmentStatus).toUpperCase() === "ACTIVE" ? (
+                          <button type="button" className="row-danger-button" disabled={deactivatingId === employee.employeeId} onClick={() => handleDeactivate(employee)}>
+                            <UserX size={14} />{deactivatingId === employee.employeeId ? "Deactivating..." : "Deactivate"}
+                          </button>
+                        ) : "—"}
+                      </td>}
                       <td>{employee.email}</td>
                       <td>{employee.phone}</td>
                       <td>{employee.joiningDate}</td>

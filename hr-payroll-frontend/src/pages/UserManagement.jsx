@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { KeyRound, Plus, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { KeyRound, Plus, RefreshCw, ShieldCheck, Users, UserX } from "lucide-react";
 import api from "../services/api";
 import { ROLE_LABELS, ROLES } from "../config/roleConfig";
 import "./UserManagement.css";
@@ -14,6 +14,8 @@ function UserManagement() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [deactivatingId, setDeactivatingId] = useState(null);
+  const currentUsername = sessionStorage.getItem("username");
 
   const loadData = useCallback(async () => {
     try {
@@ -79,6 +81,22 @@ function UserManagement() {
     return employee ? `${employee.firstName} ${employee.lastName || ""}`.trim() : `Employee #${employeeId}`;
   };
 
+  const handleDeactivate = async (user) => {
+    if (!window.confirm(`Deactivate the ${user.role} account “${user.username}”? The employee and payroll history will be retained.`)) return;
+    setError("");
+    setSuccess("");
+    setDeactivatingId(user.userId);
+    try {
+      await api.patch(`/users/${user.userId}/deactivate`);
+      setSuccess(`Account ${user.username} deactivated.`);
+      await loadData();
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to deactivate this account.");
+    } finally {
+      setDeactivatingId(null);
+    }
+  };
+
   return (
     <div className="user-management-page">
       <div className="user-management-header">
@@ -132,16 +150,17 @@ function UserManagement() {
           {loading ? <div className="user-list-empty">Loading user accounts...</div> : (
             <div className="user-table-scroll">
               <table className="user-table">
-                <thead><tr><th>USER</th><th>EMPLOYEE</th><th>ROLE</th><th>STATUS</th></tr></thead>
+                <thead><tr><th>USER</th><th>EMPLOYEE</th><th>ROLE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
                 <tbody>
                   {users.length === 0 ? (
-                    <tr><td colSpan="4" className="user-list-empty">No user accounts found.</td></tr>
+                    <tr><td colSpan="5" className="user-list-empty">No user accounts found.</td></tr>
                   ) : users.map((user) => (
                     <tr key={user.userId}>
                       <td><strong>{user.username}</strong><small>Account #{user.userId}</small></td>
                       <td>{getEmployeeName(user.employeeId)}</td>
                       <td><span className="user-role-pill">{ROLE_LABELS[user.role] || user.role}</span></td>
                       <td><span className={`user-status ${user.active ? "active" : "inactive"}`}>{user.active ? "Active" : "Inactive"}</span></td>
+                      <td>{user.active && user.username?.toLowerCase() !== currentUsername?.toLowerCase() ? <button type="button" className="row-danger-button" disabled={deactivatingId === user.userId} onClick={() => handleDeactivate(user)}><UserX size={14} />{deactivatingId === user.userId ? "Deactivating..." : "Deactivate"}</button> : user.username?.toLowerCase() === currentUsername?.toLowerCase() ? <span className="user-action-note">Current account</span> : "—"}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -539,3 +539,34 @@
   .logout-button span { display: none; }
   .page-content { padding: 17px 13px 24px; }
 }
+.row-danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fff;
+  color: #b42318;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.row-danger-button:hover:not(:disabled) {
+  background: #fff1f0;
+}
+
+.row-danger-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.user-action-note {
+  color: #77869a;
+  font-size: 11px;
+}

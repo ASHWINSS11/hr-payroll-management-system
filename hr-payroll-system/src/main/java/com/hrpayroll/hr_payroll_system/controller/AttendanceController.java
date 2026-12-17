@@ -7,6 +7,7 @@ import com.hrpayroll.hr_payroll_system.repository.UserRepository;
 import com.hrpayroll.hr_payroll_system.service.AttendanceService;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -70,5 +71,12 @@ public class AttendanceController {
             @RequestBody Attendance attendance) {
 
         return service.markAttendance(attendance);
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
+    public ResponseEntity<Void> deleteAttendance(@PathVariable Long id) {
+        service.deleteAttendance(id);
+        return ResponseEntity.noContent().build();
     }
 }

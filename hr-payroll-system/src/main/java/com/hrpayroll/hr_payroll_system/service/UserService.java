@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -88,6 +89,32 @@ public class UserService {
         User savedUser = repository.save(user);
 
         return toResponse(savedUser);
+    }
+
+    @Transactional
+    public void deactivateUser(Long id, String authenticatedUsername) {
+        User user = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User account not found"));
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "User account is already inactive");
+        }
+        if (user.getUsername().equalsIgnoreCase(authenticatedUsername)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "You cannot deactivate your own account");
+        }
+        if (isAdministrator(user) && repository.countActiveAdministrators() <= 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The last active administrator cannot be deactivated");
+        }
+        user.setActive(false);
+        repository.save(user);
+    }
+
+    private boolean isAdministrator(User user) {
+        return "ADMIN".equalsIgnoreCase(user.getRole()) ||
+                "ROLE_ADMIN".equalsIgnoreCase(user.getRole());
     }
 
     private UserResponse toResponse(User user) {

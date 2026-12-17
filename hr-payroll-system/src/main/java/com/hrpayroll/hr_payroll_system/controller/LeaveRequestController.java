@@ -8,6 +8,9 @@ import com.hrpayroll.hr_payroll_system.service.LeaveRequestService;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -51,8 +54,8 @@ public class LeaveRequestController {
             Authentication authentication) {
 
         User user = userRepository.findByUsername(authentication.getName())
-                .orElseThrow(() ->
-                        new RuntimeException("User account not found"));
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Authenticated account not found"));
 
         return service.getRequestsByEmployee(user.getEmployeeId());
     }
@@ -90,20 +93,38 @@ public class LeaveRequestController {
     // ADMIN and HR_MANAGER can approve leave
     @PutMapping("/{id}/approve")
     @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
-    public LeaveRequest approveLeave(
-            @PathVariable Long id,
-            @RequestParam Long approverId) {
-
-        return service.approveLeave(id, approverId);
+    public LeaveRequest approveLeave(@PathVariable Long id,
+            Authentication authentication) {
+        return service.approveLeave(id, getAuthenticatedUserId(authentication));
     }
 
     // ADMIN and HR_MANAGER can reject leave
     @PutMapping("/{id}/reject")
     @PreAuthorize("hasAnyRole('ADMIN', 'HR_MANAGER')")
-    public LeaveRequest rejectLeave(
-            @PathVariable Long id,
-            @RequestParam Long approverId) {
+    public LeaveRequest rejectLeave(@PathVariable Long id,
+            Authentication authentication) {
+        return service.rejectLeave(id, getAuthenticatedUserId(authentication));
+    }
 
-        return service.rejectLeave(id, approverId);
+    @PutMapping("/me/{id}/cancel")
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public LeaveRequest cancelMyPendingRequest(@PathVariable Long id,
+            Authentication authentication) {
+        return service.cancelOwnPendingRequest(id,
+                getAuthenticatedEmployeeId(authentication));
+    }
+
+    private Long getAuthenticatedEmployeeId(Authentication authentication) {
+        return userRepository.findByUsername(authentication.getName())
+                .map(User::getEmployeeId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Authenticated account not found"));
+    }
+
+    private Long getAuthenticatedUserId(Authentication authentication) {
+        return userRepository.findByUsername(authentication.getName())
+                .map(User::getUserId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED, "Authenticated account not found"));
     }
 }

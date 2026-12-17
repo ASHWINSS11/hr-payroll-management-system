@@ -12,6 +12,7 @@ import {
   Coffee,
   CalendarDays,
   X,
+  Trash2,
 } from "lucide-react";
 import api from "../services/api";
 import "./Attendance.css";
@@ -24,6 +25,7 @@ function Attendance({ role }) {
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const today = new Date();
   const localDate = [
@@ -160,6 +162,22 @@ function Attendance({ role }) {
         err.response?.data?.error ||
         "Unable to mark attendance. Check the employee ID and try again."
       );
+    }
+  };
+
+  const handleDelete = async (record) => {
+    if (!window.confirm(`Remove attendance record #${record.attendanceId} for employee #${record.employeeId}? Use this only to correct an invalid entry.`)) return;
+    setError("");
+    setMessage("");
+    setDeletingId(record.attendanceId);
+    try {
+      await api.delete(`/attendance/${record.attendanceId}`);
+      setMessage(`Attendance record #${record.attendanceId} removed.`);
+      await loadAttendance();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to remove this attendance record.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -317,13 +335,14 @@ function Attendance({ role }) {
                 <th>CHECK IN</th>
                 <th>CHECK OUT</th>
                 <th>STATUS</th>
+                {!isEmployee && <th>ACTIONS</th>}
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="6" className="attendance-empty">
+                  <td colSpan={isEmployee ? 6 : 7} className="attendance-empty">
                     Loading attendance records...
                   </td>
                 </tr>
@@ -371,11 +390,12 @@ function Attendance({ role }) {
                         {item.attendanceStatus || "UNKNOWN"}
                       </span>
                     </td>
+                    {!isEmployee && <td><button type="button" className="row-danger-button" disabled={deletingId === item.attendanceId} onClick={() => handleDelete(item)}><Trash2 size={14} />{deletingId === item.attendanceId ? "Removing..." : "Remove"}</button></td>}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="attendance-empty">
+                  <td colSpan={isEmployee ? 6 : 7} className="attendance-empty">
                     <CalendarCheck size={32} />
                     <strong>No attendance records found</strong>
                     <span>Mark attendance or try another Employee ID.</span>

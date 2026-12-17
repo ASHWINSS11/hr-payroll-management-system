@@ -131,10 +131,10 @@ function AppContent() {
         </ProtectedRoute>
       }>
         <Route path="/dashboard" element={guarded(ROLES, <Dashboard role={user?.role} username={user?.username} employeeId={user?.employeeId} />)} />
-        <Route path="/organization/branches" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="branches" section="branches" />)} />
-        <Route path="/organization/departments" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="departments" section="departments" />)} />
-        <Route path="/organization/designations" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="designations" section="designations" />)} />
-        <Route path="/employees" element={guarded(["ADMIN", "HR_MANAGER"], <Employees />)} />
+        <Route path="/organization/branches" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="branches" section="branches" role={user?.role} />)} />
+        <Route path="/organization/departments" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="departments" section="departments" role={user?.role} />)} />
+        <Route path="/organization/designations" element={guarded(["ADMIN", "HR_MANAGER"], <Organization key="designations" section="designations" role={user?.role} />)} />
+        <Route path="/employees" element={guarded(["ADMIN", "HR_MANAGER"], <Employees role={user?.role} />)} />
         <Route path="/employee-details" element={guarded(["ADMIN", "HR_MANAGER", "EMPLOYEE"], <EmployeeDetails role={user?.role} />)} />
         <Route path="/documents" element={guarded(["ADMIN", "HR_MANAGER", "EMPLOYEE"], <EmployeeDocuments role={user?.role} />)} />
         <Route path="/attendance" element={guarded(["ADMIN", "HR_MANAGER", "EMPLOYEE"], <Attendance role={user?.role} />)} />

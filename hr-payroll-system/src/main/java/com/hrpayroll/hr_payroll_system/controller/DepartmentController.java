@@ -35,4 +35,10 @@ public class DepartmentController {
 
         return service.createDepartment(department);
     }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteDepartment(@PathVariable Long id) {
+        service.deleteDepartment(id);
+    }
 }
